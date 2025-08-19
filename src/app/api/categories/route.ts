@@ -25,8 +25,8 @@ export interface ProductCategory {
   name: string;
   slug: string;
   description?: string | null;
-  createdat: string;
-  updatedat: string;
+  created_at: string;
+  updated_at: string;
 }
 
 // Helper function to parse category fields from DB
@@ -36,15 +36,15 @@ const parseCategoryFromDB = (dbCategory: any): ProductCategory => {
     name: dbCategory.name,
     slug: dbCategory.slug,
     description: dbCategory.description,
-    createdat: new Date(dbCategory.createdat).toISOString(),
-    updatedat: new Date(dbCategory.updatedat).toISOString(),
+    created_at: new Date(dbCategory.created_at).toISOString(),
+    updated_at: new Date(dbCategory.updated_at).toISOString(),
   };
 };
 
 // GET handler to fetch all categories
 export async function GET(request: NextRequest) {
   try {
-    const dbCategories = await query('SELECT id, name, slug, description, createdat, updatedat FROM ProductCategories ORDER BY name ASC');
+    const dbCategories = await query('SELECT id, name, slug, description, created_at, updated_at FROM product_categories ORDER BY name ASC');
     const categories: ProductCategory[] = dbCategories.map(parseCategoryFromDB);
     return NextResponse.json(categories);
   } catch (error) {
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     const slug = generateSlug(name);
 
     const sql = `
-      INSERT INTO ProductCategories (name, slug, description)
+      INSERT INTO product_categories (name, slug, description)
       VALUES ($1, $2, $3)
       RETURNING *
     `;
@@ -82,8 +82,8 @@ export async function POST(request: NextRequest) {
     console.error('Failed to create category:', error);
     if (error instanceof Error && (error as any).code === '23505') { // PostgreSQL unique_violation (e.g., for name or slug)
         let field = 'name or slug';
-        if ((error as Error).message.includes('productcategories_name_key')) field = 'name';
-        if ((error as Error).message.includes('productcategories_slug_key')) field = 'slug';
+        if ((error as Error).message.includes('product_categories_name_key')) field = 'name';
+        if ((error as Error).message.includes('product_categories_slug_key')) field = 'slug';
         return NextResponse.json({ message: `Failed to create category: The ${field} might already exist.`, error: (error as Error).message }, { status: 409 });
     }
     return NextResponse.json({ message: 'Failed to create category', error: (error as Error).message }, { status: 500 });

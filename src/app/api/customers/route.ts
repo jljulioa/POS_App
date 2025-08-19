@@ -10,11 +10,11 @@ const CustomerCreateSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
-  identificationNumber: z.string().optional().or(z.literal('')), // Added new field
-  purchaseHistoryCount: z.coerce.number().int().min(0).optional().default(0),
-  totalSpent: z.coerce.number().min(0).optional().default(0),
-  creditLimit: z.coerce.number().min(0).optional(),
-  outstandingBalance: z.coerce.number().optional(),
+  identification_number: z.string().optional().or(z.literal('')), // Added new field
+  purchase_history_count: z.coerce.number().int().min(0).optional().default(0),
+  total_spent: z.coerce.number().min(0).optional().default(0),
+  credit_limit: z.coerce.number().min(0).optional(),
+  outstanding_balance: z.coerce.number().optional(),
 });
 
 // Helper function to parse customer fields from DB (PostgreSQL often returns numbers as strings)
@@ -25,18 +25,18 @@ const parseCustomerFromDB = (dbCustomer: any): Customer => {
     email: dbCustomer.email,
     phone: dbCustomer.phone,
     address: dbCustomer.address,
-    identificationNumber: dbCustomer.identification_number, // Added new field
-    purchaseHistoryCount: parseInt(dbCustomer.purchasehistorycount, 10) || 0,
-    totalSpent: parseFloat(dbCustomer.totalspent) || 0,
-    creditLimit: dbCustomer.creditlimit !== null ? parseFloat(dbCustomer.creditlimit) : undefined,
-    outstandingBalance: dbCustomer.outstandingbalance !== null ? parseFloat(dbCustomer.outstandingbalance) : undefined,
+    identification_number: dbCustomer.identification_number,
+    purchase_history_count: parseInt(dbCustomer.purchase_history_count, 10) || 0,
+    total_spent: parseFloat(dbCustomer.total_spent) || 0,
+    credit_limit: dbCustomer.credit_limit !== null ? parseFloat(dbCustomer.credit_limit) : undefined,
+    outstanding_balance: dbCustomer.outstanding_balance !== null ? parseFloat(dbCustomer.outstanding_balance) : undefined,
   };
 };
 
 // GET handler to fetch all customers
 export async function GET(request: NextRequest) {
   try {
-    const dbCustomers = await query('SELECT id, name, email, phone, address, identification_number, purchasehistorycount, totalspent, creditlimit, outstandingbalance FROM Customers ORDER BY name ASC');
+    const dbCustomers = await query('SELECT id, name, email, phone, address, identification_number, purchase_history_count, total_spent, credit_limit, outstanding_balance FROM customers ORDER BY name ASC');
     const customers: Customer[] = dbCustomers.map(parseCustomerFromDB);
     return NextResponse.json(customers);
   } catch (error) {
@@ -56,20 +56,20 @@ export async function POST(request: NextRequest) {
     }
 
     const {
-        name, email, phone, address, identificationNumber, purchaseHistoryCount,
-        totalSpent, creditLimit, outstandingBalance
+        name, email, phone, address, identification_number, purchase_history_count,
+        total_spent, credit_limit, outstanding_balance
     } = validation.data;
 
     const id = `C${Date.now()}${Math.random().toString(36).substring(2, 7)}`;
 
     const sql = `
-      INSERT INTO Customers (id, name, email, phone, address, identification_number, purchasehistorycount, totalspent, creditlimit, outstandingbalance)
+      INSERT INTO customers (id, name, email, phone, address, identification_number, purchase_history_count, total_spent, credit_limit, outstanding_balance)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
     `;
     const params = [
-        id, name, email || null, phone || null, address || null, identificationNumber || null,
-        purchaseHistoryCount, totalSpent, creditLimit ?? null, outstandingBalance ?? null
+        id, name, email || null, phone || null, address || null, identification_number || null,
+        purchase_history_count, total_spent, credit_limit ?? null, outstanding_balance ?? null
     ];
 
     const result = await query(sql, params);

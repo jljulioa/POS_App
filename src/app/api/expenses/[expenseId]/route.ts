@@ -24,13 +24,13 @@ const ExpenseUpdateSchema = z.object({
 const parseExpenseFromDB = (dbExpense: any): DailyExpense => {
   return {
     id: parseInt(dbExpense.id, 10),
-    expenseDate: format(new Date(dbExpense.expensedate), 'yyyy-MM-dd'),
+    expenseDate: format(new Date(dbExpense.expense_date), 'yyyy-MM-dd'),
     description: dbExpense.description,
     category: dbExpense.category as ExpenseCategoryEnum,
     amount: parseFloat(dbExpense.amount),
     notes: dbExpense.notes,
-    createdAt: new Date(dbExpense.createdat).toISOString(),
-    updatedAt: new Date(dbExpense.updatedat).toISOString(),
+    created_at: new Date(dbExpense.created_at).toISOString(),
+    updated_at: new Date(dbExpense.updated_at).toISOString(),
   };
 };
 
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest, { params }: { params: { expenseI
   }
 
   try {
-    const dbExpenses = await query('SELECT * FROM DailyExpenses WHERE id = $1', [expenseId]);
+    const dbExpenses = await query('SELECT id, expense_date, description, category, amount, notes, created_at, updated_at FROM daily_expenses WHERE id = $1', [expenseId]);
     if (dbExpenses.length === 0) {
       return NextResponse.json({ message: 'Expense not found' }, { status: 404 });
     }
@@ -72,8 +72,8 @@ export async function PUT(request: NextRequest, { params }: { params: { expenseI
     const { expenseDate, description, category, amount, notes } = validation.data;
 
     const sql = `
-      UPDATE DailyExpenses
-      SET expenseDate = $1, description = $2, category = $3, amount = $4, notes = $5
+      UPDATE daily_expenses
+      SET expense_date = $1, description = $2, category = $3, amount = $4, notes = $5
       WHERE id = $6
       RETURNING *
     `;
@@ -101,7 +101,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { expen
   }
   
   try {
-    const result = await query('DELETE FROM DailyExpenses WHERE id = $1 RETURNING id', [expenseId]);
+    const result = await query('DELETE FROM daily_expenses WHERE id = $1 RETURNING id', [expenseId]);
     if (result.length === 0) {
       return NextResponse.json({ message: 'Expense not found or already deleted' }, { status: 404 });
     }

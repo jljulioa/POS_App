@@ -168,7 +168,7 @@ export default function InventoryAdjustmentPage() {
                 <p className="text-sm text-muted-foreground">Code: {selectedProduct.code} | Ref: {selectedProduct.reference}</p>
                 <p className="text-sm text-muted-foreground">Category: {selectedProduct.category} | Brand: {selectedProduct.brand}</p>
                 <p className="text-lg font-bold mt-3">Current Stock: <span className="text-primary">{selectedProduct.stock}</span> units</p>
-                <p className="text-sm text-muted-foreground">Min Stock: {selectedProduct.minStock} | Max Stock: {selectedProduct.maxStock}</p>
+                <p className="text-sm text-muted-foreground">Min Stock: {selectedProduct.min_stock} | Max Stock: {selectedProduct.max_stock}</p>
                 <p className="text-sm text-muted-foreground">Cost: {formatCurrency(selectedProduct.cost)} | Price: {formatCurrency(selectedProduct.price)}</p>
                 
                 <div className="mt-6 space-y-4">

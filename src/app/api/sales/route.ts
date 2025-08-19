@@ -12,25 +12,25 @@ const parseSaleFromDB = (dbSale: any, items: SaleItem[]): Sale => {
     id: dbSale.id,
     date: new Date(dbSale.date).toISOString(),
     items: items,
-    totalAmount: parseFloat(dbSale.totalamount),
+    total_amount: parseFloat(dbSale.total_amount),
     // subtotal and taxAmount are no longer fetched or used
-    customerId: dbSale.customerid,
-    customerName: dbSale.customername,
-    paymentMethod: dbSale.paymentmethod,
-    cashierId: dbSale.cashierid,
-    createdAt: dbSale.createdat ? new Date(dbSale.createdat).toISOString() : undefined,
-    updatedAt: dbSale.updatedat ? new Date(dbSale.updatedat).toISOString() : undefined,
+    customer_id: dbSale.customer_id,
+    customer_name: dbSale.customer_name,
+    payment_method: dbSale.payment_method,
+    cashier_id: dbSale.cashier_id,
+    created_at: dbSale.created_at ? new Date(dbSale.created_at).toISOString() : undefined,
+    updated_at: dbSale.updated_at ? new Date(dbSale.updated_at).toISOString() : undefined,
   };
 };
 
 const parseSaleItemFromDB = (dbItem: any): SaleItem => {
   return {
-    productId: dbItem.product_id,
-    productName: dbItem.productname,
+    product_id: dbItem.product_id,
+    product_name: dbItem.product_name,
     quantity: parseInt(dbItem.quantity, 10),
-    unitPrice: parseFloat(dbItem.unitprice),
-    costPrice: dbItem.costprice !== null ? parseFloat(dbItem.costprice) : 0,
-    totalPrice: parseFloat(dbItem.totalprice),
+    unit_price: parseFloat(dbItem.unit_price),
+    cost_price: dbItem.cost_price !== null ? parseFloat(dbItem.cost_price) : 0,
+    total_price: parseFloat(dbItem.total_price),
     category: dbItem.category,
   };
 };
@@ -98,8 +98,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const salesSql = `
-      SELECT s.id, s.date, s.totalamount, s.customerid, s.customername, s.paymentmethod, s.cashierid, s.createdat, s.updatedat
-      FROM Sales s
+      SELECT s.id, s.date, s.total_amount, s.customer_id, s.customer_name, s.payment_method, s.cashier_id, s.created_at, s.updated_at
+      FROM sales s
       ${whereClause}
       ORDER BY s.date DESC
     `;
@@ -112,12 +112,12 @@ export async function GET(request: NextRequest) {
         const itemPlaceholders = saleIds.map((_, index) => `$${index + 1}`).join(',');
         const itemsSql = `
             SELECT
-                si.sale_id, si.product_id, si.productName, si.quantity,
-                si.unitPrice, si.costprice, si.totalPrice,
+                si.sale_id, si.product_id, si.product_name, si.quantity,
+                si.unit_price, si.cost_price, si.total_price,
                 pc.name AS category
-            FROM SaleItems si
-            LEFT JOIN Products p ON si.product_id = p.id
-            LEFT JOIN ProductCategories pc ON p.category_id = pc.id
+            FROM sale_items si
+            LEFT JOIN products p ON si.product_id = p.id
+            LEFT JOIN product_categories pc ON p.category_id = pc.id
             WHERE si.sale_id IN (${itemPlaceholders})
         `;
         saleItemsResults = await executeQuery(itemsSql, saleIds);
@@ -145,22 +145,22 @@ export async function GET(request: NextRequest) {
 
 // Zod schema for SaleItem input from POS
 const SaleItemSchema = z.object({
-  productId: z.string(),
-  productName: z.string(),
+  product_id: z.string(),
+  product_name: z.string(),
   quantity: z.number().int().min(1),
-  unitPrice: z.number().min(0),
-  costPrice: z.number().min(0),
-  totalPrice: z.number().min(0),
+  unit_price: z.number().min(0),
+  cost_price: z.number().min(0),
+  total_price: z.number().min(0),
 });
 
 // Zod schema for the entire sale creation request
 const CreateSaleSchema = z.object({
   items: z.array(SaleItemSchema).min(1, { message: "Sale must have at least one item." }),
-  totalAmount: z.number().min(0), // This is the grand total
-  customerId: z.string().optional().nullable(),
-  customerName: z.string().optional().nullable(),
-  paymentMethod: z.enum(['Cash', 'Card', 'Transfer', 'Combined']),
-  cashierId: z.string().min(1),
+  total_amount: z.number().min(0), // This is the grand total
+  customer_id: z.string().optional().nullable(),
+  customer_name: z.string().optional().nullable(),
+  payment_method: z.enum(['cash', 'credit_card', 'debit_card', 'transfer', 'other']), // Updated to match db.sql ENUM
+  cashier_id: z.number().min(0),
 });
 
 
@@ -178,37 +178,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: 'Invalid sale data', errors: validation.error.format() }, { status: 400 });
     }
 
-    const { items, totalAmount, customerId, customerName, paymentMethod, cashierId } = validation.data;
+    const { items, total_amount, customer_id, customer_name, payment_method, cashier_id } = validation.data;
     const saleId = `S${Date.now()}${Math.random().toString(36).substring(2, 7)}`;
     const saleDate = new Date();
 
     await client.query('BEGIN');
 
     const saleInsertSql = `
-      INSERT INTO Sales (id, date, totalAmount, customerId, customerName, paymentMethod, cashierId)
+      INSERT INTO sales (id, date, total_amount, customer_id, customer_name, payment_method, cashier_id)
       VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *
     `;
     // subtotal and taxamount are removed from params
-    const saleInsertParams = [saleId, saleDate, totalAmount, customerId || null, customerName || null, paymentMethod, cashierId];
+    const saleInsertParams = [saleId, saleDate, total_amount, customer_id || null, customer_name || null, payment_method, cashier_id];
     const saleResult = await client.query(saleInsertSql, saleInsertParams);
     const newSaleDb = saleResult.rows[0];
 
     const createdSaleItems: SaleItem[] = [];
     for (const item of items) {
       const saleItemInsertSql = `
-        INSERT INTO SaleItems (sale_id, product_id, productName, quantity, unitPrice, costPrice, totalPrice)
+        INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price, cost_price, total_price)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
         RETURNING *
       `;
-      const saleItemInsertParams = [saleId, item.productId, item.productName, item.quantity, item.unitPrice, item.costPrice, item.totalPrice];
+      const saleItemInsertParams = [saleId, item.product_id, item.product_name, item.quantity, item.unit_price, item.cost_price, item.total_price];
       const saleItemResult = await client.query(saleItemInsertSql, saleItemInsertParams);
       
-      const productInfoResult = await client.query('SELECT name, stock FROM Products WHERE id = $1 FOR UPDATE', [item.productId]);
+      const productInfoResult = await client.query('SELECT name, stock FROM products WHERE id = $1 FOR UPDATE', [item.product_id]);
       if (productInfoResult.rowCount === 0) {
           await client.query('ROLLBACK');
           client.release();
-          return NextResponse.json({ message: `Product ${item.productName} (ID: ${item.productId}) not found during sale processing.` }, { status: 404 });
+          return NextResponse.json({ message: `Product ${item.product_name} (ID: ${item.product_id}) not found during sale processing.` }, { status: 404 });
       }
       const productInfo = productInfoResult.rows[0];
       const stockBefore = productInfo.stock;
@@ -216,27 +216,27 @@ export async function POST(request: NextRequest) {
       if (stockBefore < item.quantity) {
         await client.query('ROLLBACK');
         client.release();
-        return NextResponse.json({ message: `Insufficient stock for product ${productInfo.name} (ID: ${item.productId}). Available: ${stockBefore}, Requested: ${item.quantity}.` }, { status: 409 });
+        return NextResponse.json({ message: `Insufficient stock for product ${productInfo.name} (ID: ${item.product_id}). Available: ${stockBefore}, Requested: ${item.quantity}.` }, { status: 409 });
       }
 
       const stockAfter = stockBefore - item.quantity;
-      const updateStockSql = `UPDATE Products SET stock = $1 WHERE id = $2;`;
-      await client.query(updateStockSql, [stockAfter, item.productId]);
+      const updateStockSql = `UPDATE products SET stock = $1 WHERE id = $2;`;
+      await client.query(updateStockSql, [stockAfter, item.product_id]);
 
       const transactionSql = `
-        INSERT INTO InventoryTransactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
+        INSERT INTO inventory_transactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       `;
       await client.query(transactionSql, [
-        item.productId, productInfo.name, 'Sale', -item.quantity, stockBefore, stockAfter, saleId, `Sale of ${item.quantity} units.`
+        item.product_id, productInfo.name, 'sale', -item.quantity, stockBefore, stockAfter, saleId, `Sale of ${item.quantity} units.`
       ]);
       
       const saleItemDb = saleItemResult.rows[0];
       const createdSaleItemResult = await client.query(`
         SELECT si.*, pc.name as category 
-        FROM SaleItems si 
-        LEFT JOIN Products p ON si.product_id = p.id
-        LEFT JOIN ProductCategories pc ON p.category_id = pc.id
+        FROM sale_items si 
+        LEFT JOIN products p ON si.product_id = p.id
+        LEFT JOIN product_categories pc ON p.category_id = pc.id
         WHERE si.id = $1
       `, [saleItemDb.id]);
 

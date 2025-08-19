@@ -18,13 +18,13 @@ export async function GET(request: NextRequest) {
     const sql = `
       SELECT
         si.product_id,
-        si.productName AS product_name,
+        si.product_name AS product_name,
         p.code AS product_code,
         SUM(si.quantity) AS total_quantity_sold,
-        SUM(si.totalPrice) AS total_revenue
-      FROM SaleItems si
-      JOIN Products p ON si.product_id = p.id
-      GROUP BY si.product_id, si.productName, p.code
+        SUM(si.total_price) AS total_revenue
+      FROM sale_items si
+      JOIN products p ON si.product_id = p.id
+      GROUP BY si.product_id, si.product_name, p.code
       ORDER BY total_quantity_sold DESC
       LIMIT 20;
     `;

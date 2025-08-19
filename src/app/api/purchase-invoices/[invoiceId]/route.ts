@@ -69,7 +69,7 @@ const InvoiceUpdateSchema = z.object({
 export async function GET(request: NextRequest, { params }: { params: { invoiceId: string } }) {
   const { invoiceId } = params;
   try {
-    const invoiceResult = await query('SELECT * FROM PurchaseInvoices WHERE id = $1', [invoiceId]);
+    const invoiceResult = await query('SELECT * FROM purchase_invoices WHERE id = $1', [invoiceId]);
     if (invoiceResult.length === 0) {
       return NextResponse.json({ message: 'Purchase invoice not found' }, { status: 404 });
     }
@@ -78,8 +78,8 @@ export async function GET(request: NextRequest, { params }: { params: { invoiceI
     // Always fetch items if they exist, regardless of processed status
     const itemsResult = await query(`
         SELECT pii.id, pii.purchase_invoice_id, pii.product_id, pii.productname, pii.quantity, pii.costprice, pii.totalcost, p.code as product_code
-        FROM PurchaseInvoiceItems pii
-        JOIN Products p ON pii.product_id = p.id
+        FROM purchase_invoice_items pii
+        JOIN products p ON pii.product_id = p.id
         WHERE pii.purchase_invoice_id = $1
     `, [invoiceId]);
     if (itemsResult.length > 0) {
@@ -87,7 +87,7 @@ export async function GET(request: NextRequest, { params }: { params: { invoiceI
     }
     
     // Fetch payment history for the invoice
-    const paymentsResult = await query('SELECT * FROM PurchaseInvoicePayments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
+    const paymentsResult = await query('SELECT * FROM purchase_invoice_payments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
     const payments: PurchaseInvoicePayment[] = paymentsResult.map(parsePurchaseInvoicePaymentFromDB);
 
     const invoice: PurchaseInvoice = parsePurchaseInvoiceFromDB(invoiceResult[0], items, payments);
@@ -139,7 +139,7 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
         // A more complex logic might be needed depending on business rules.
         // For now, we'll let a trigger handle it or update it manually.
         // Let's assume balance_due should be totalAmount - sum(payments).
-        const paymentsSumResult = await client.query('SELECT SUM(amount) as total_paid FROM purchaseinvoicepayments WHERE purchase_invoice_id = $1', [invoiceId]);
+        const paymentsSumResult = await client.query('SELECT SUM(amount) as total_paid FROM purchase_invoice_payments WHERE purchase_invoice_id = $1', [invoiceId]);
         const totalPaid = parseFloat(paymentsSumResult.rows[0]?.total_paid || '0');
         const newBalanceDue = totalAmount - totalPaid;
         updateFields.push(`balance_due = ${addParam(newBalanceDue)}`);
@@ -151,7 +151,7 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
     // The DB trigger handles 'updatedat'
     if (updateFields.length > 0) {
         const updateInvoiceSql = `
-          UPDATE PurchaseInvoices
+          UPDATE purchase_invoices
           SET ${updateFields.join(', ')}
           WHERE id = ${addParam(invoiceId)} 
           RETURNING *;
@@ -162,10 +162,10 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
 
     if (processed === true && items && items.length > 0) {
         // Mark invoice as processed first
-        await client.query('UPDATE PurchaseInvoices SET processed = TRUE WHERE id = $1', [invoiceId]);
+        await client.query('UPDATE purchase_invoices SET processed = TRUE WHERE id = $1', [invoiceId]);
 
         for (const item of items) {
-            const productInfoResult = await client.query('SELECT name, stock, code FROM Products WHERE id = $1 FOR UPDATE', [item.productId]); // Added code
+            const productInfoResult = await client.query('SELECT name, stock, code FROM products WHERE id = $1 FOR UPDATE', [item.productId]); // Added code
             if (productInfoResult.rowCount === 0) {
                 await client.query('ROLLBACK');
                 client.release();
@@ -176,19 +176,19 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
             const stockAfter = stockBefore + item.quantity;
 
             const itemInsertSql = `
-                INSERT INTO PurchaseInvoiceItems (purchase_invoice_id, product_id, productName, quantity, costPrice, totalCost)
+                INSERT INTO purchase_invoice_items (purchase_invoice_id, product_id, productName, quantity, costPrice, totalCost)
                 VALUES ($1, $2, $3, $4, $5, $6)
                 ON CONFLICT (purchase_invoice_id, product_id) DO UPDATE SET 
-                    quantity = PurchaseInvoiceItems.quantity + EXCLUDED.quantity, 
+                    quantity = purchase_invoice_items.quantity + EXCLUDED.quantity, 
                     costPrice = EXCLUDED.costPrice, 
-                    totalCost = PurchaseInvoiceItems.totalCost + EXCLUDED.totalCost,
+                    totalCost = purchase_invoice_items.total_cost + EXCLUDED.totalCost,
                     productName = EXCLUDED.productName
                 RETURNING *;
             `;
             await client.query(itemInsertSql, [invoiceId, item.productId, productInfo.name, item.quantity, item.costPrice, item.quantity * item.costPrice]);
             
             let productUpdateSql = `
-                UPDATE Products
+                UPDATE products
                 SET stock = $1,
                     cost = $2`;
             const productUpdateParams: any[] = [stockAfter, item.costPrice];
@@ -202,11 +202,11 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
             
             await client.query(productUpdateSql, productUpdateParams);
 
-            const currentInvoiceDataResult = await client.query('SELECT invoicenumber FROM PurchaseInvoices WHERE id = $1', [invoiceId]);
+            const currentInvoiceDataResult = await client.query('SELECT invoicenumber FROM purchase_invoices WHERE id = $1', [invoiceId]);
             const currentInvoiceNumber = currentInvoiceDataResult.rows[0]?.invoicenumber || invoiceId;
             
             const transactionSql = `
-              INSERT INTO InventoryTransactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
+              INSERT INTO inventory_transactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             `;
             await client.query(transactionSql, [
@@ -222,26 +222,26 @@ export async function PUT(request: NextRequest, { params }: { params: { invoiceI
         }
     } else if (processed === true && (queryParams.length === 0 || (queryParams.length > 0 && !updateFields.some(f => f.startsWith('processed'))))) {
         // If only marking as processed, or if processed is true and other fields were updated too.
-        await client.query('UPDATE PurchaseInvoices SET processed = TRUE WHERE id = $1', [invoiceId]);
+        await client.query('UPDATE purchase_invoices SET processed = TRUE WHERE id = $1', [invoiceId]);
     } else if (processed === false && (queryParams.length === 0 || (queryParams.length > 0 && !updateFields.some(f => f.startsWith('processed'))))) {
-         await client.query('UPDATE PurchaseInvoices SET processed = FALSE WHERE id = $1', [invoiceId]);
+         await client.query('UPDATE purchase_invoices SET processed = FALSE WHERE id = $1', [invoiceId]);
     }
 
 
     await client.query('COMMIT');
 
     // Fetch the updated invoice again to include potentially newly processed items and payments
-    const finalInvoiceResult = await client.query('SELECT * FROM PurchaseInvoices WHERE id = $1', [invoiceId]);
+    const finalInvoiceResult = await client.query('SELECT * FROM purchase_invoices WHERE id = $1', [invoiceId]);
     
     const finalItemsResult = await query(`
             SELECT pii.id, pii.purchase_invoice_id, pii.product_id, pii.productname, pii.quantity, pii.costprice, pii.totalcost, p.code as product_code
-            FROM PurchaseInvoiceItems pii
-            JOIN Products p ON pii.product_id = p.id
+            FROM purchase_invoice_items pii
+            JOIN products p ON pii.product_id = p.id
             WHERE pii.purchase_invoice_id = $1
     `, [invoiceId]);
     const finalItems = finalItemsResult.map(parsePurchaseInvoiceItemFromDB);
 
-    const finalPaymentsResult = await query('SELECT * FROM PurchaseInvoicePayments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
+    const finalPaymentsResult = await query('SELECT * FROM purchase_invoice_payments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
     const finalPayments = finalPaymentsResult.map(parsePurchaseInvoicePaymentFromDB);
     
     const finalInvoice = parsePurchaseInvoiceFromDB(finalInvoiceResult.rows[0], finalItems, finalPayments);
@@ -270,7 +270,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { invoi
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const invoiceStatusResult = await client.query('SELECT processed FROM PurchaseInvoices WHERE id = $1', [invoiceId]);
+    const invoiceStatusResult = await client.query('SELECT processed FROM purchase_invoices WHERE id = $1', [invoiceId]);
     if (invoiceStatusResult.rows.length === 0) {
       await client.query('ROLLBACK');
       client.release();
@@ -278,9 +278,9 @@ export async function DELETE(request: NextRequest, { params }: { params: { invoi
     }
 
     // Delete associated payments first
-    await client.query('DELETE FROM PurchaseInvoicePayments WHERE purchase_invoice_id = $1', [invoiceId]);
-    await client.query('DELETE FROM PurchaseInvoiceItems WHERE purchase_invoice_id = $1', [invoiceId]);
-    const result = await client.query('DELETE FROM PurchaseInvoices WHERE id = $1 RETURNING id', [invoiceId]);
+    await client.query('DELETE FROM purchase_invoice_payments WHERE purchase_invoice_id = $1', [invoiceId]);
+    await client.query('DELETE FROM purchase_invoice_items WHERE purchase_invoice_id = $1', [invoiceId]);
+    const result = await client.query('DELETE FROM purchase_invoices WHERE id = $1 RETURNING id', [invoiceId]);
     await client.query('COMMIT');
 
     if (result.rowCount === 0) {

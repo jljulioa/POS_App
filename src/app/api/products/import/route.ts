@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
       try {
         // Check if categoryId exists, if provided
         if (productData.category_id) {
-          const categoryExists = await client.query('SELECT id FROM productcategories WHERE id = $1', [productData.category_id]);
+          const categoryExists = await client.query('SELECT id FROM product_categories WHERE id = $1', [productData.category_id]);
           if (categoryExists.rowCount === 0) {
             detailedErrors.push({ row: i + 1, productCode: productData.code, error: `Category ID ${productData.category_id} does not exist.` });
             continue; // Skip this product
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
           const updateSql = `
             UPDATE products
             SET name = $1, reference = $2, barcode = $3, stock = $4, category_id = $5, brand = $6,
-                minstock = $7, maxstock = $8, cost = $9, price = $10, imageurl = $11, dataaihint = $12
+                min_stock = $7, max_stock = $8, cost = $9, price = $10, image_url = $11, data_ai_hint = $12
             WHERE id = $13
           `;
           await client.query(updateSql, [
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
           // Product does not exist, insert it
           const newProductId = `P${Date.now()}${Math.random().toString(36).substring(2, 7)}`; // Generate ID if not serial
           const insertSql = `
-            INSERT INTO products (id, name, code, reference, barcode, stock, category_id, brand, minstock, maxstock, cost, price, imageurl, dataaihint)
+            INSERT INTO products (id, name, code, reference, barcode, stock, category_id, brand, min_stock, max_stock, cost, price, image_url, data_ai_hint)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
           `;
           await client.query(insertSql, [

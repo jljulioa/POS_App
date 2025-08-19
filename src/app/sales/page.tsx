@@ -51,9 +51,9 @@ const fetchSales = async (startDate?: Date, endDate?: Date): Promise<Sale[]> => 
 };
 
 const ReturnItemSchema = z.object({
-  productId: z.string(),
+  product_id: z.string(),
   quantity: z.number().int().min(0, "La cantidad de devolución no puede ser negativa."),
-  unitPrice: z.number(),
+  unit_price: z.number(),
 });
 
 const ProcessReturnSchema = z.object({
@@ -62,9 +62,9 @@ const ProcessReturnSchema = z.object({
 });
 
 type ReturnItemFormValues = {
-  [productId: string]: {
+  [product_id: string]: {
     quantity: number;
-    unitPrice: number;
+    unit_price: number;
     maxQuantity: number;
   };
 };
@@ -145,12 +145,12 @@ const generateSaleReceiptPdf = async (sale: Sale, settings: InvoiceSettings, for
   yPos += smallLineSpacing;
   doc.text(`Fecha: ${format(new Date(sale.date), 'dd/MM/yyyy HH:mm')}`, leftMargin, yPos);
   yPos += smallLineSpacing;
-  if (sale.cashierId) {
-    doc.text(`Cajero: ${sale.cashierId}`, leftMargin, yPos);
+  if (sale.cashier_id) {
+    doc.text(`Cajero: ${sale.cashier_id}`, leftMargin, yPos);
     yPos += smallLineSpacing;
   }
-  if (sale.customerName) {
-    doc.text(`Cliente: ${sale.customerName}`, leftMargin, yPos);
+  if (sale.customer_name) {
+    doc.text(`Cliente: ${sale.customer_name}`, leftMargin, yPos);
     yPos += smallLineSpacing;
   }
   yPos += smallLineSpacing; 
@@ -162,10 +162,10 @@ const generateSaleReceiptPdf = async (sale: Sale, settings: InvoiceSettings, for
     { header: 'Total', dataKey: 'total' },
   ];
   const tableRows = sale.items.map(item => ({
-    name: item.productName,
+    name: item.product_name,
     qty: item.quantity.toString(),
-    unit: formatCurrencyFn(item.unitPrice, globalCurrencyCode).replace(globalCurrencyCode, '').trim(),
-    total: formatCurrencyFn(item.totalPrice, globalCurrencyCode).replace(globalCurrencyCode, '').trim(),
+    unit: formatCurrencyFn(item.unit_price, globalCurrencyCode).replace(globalCurrencyCode, '').trim(),
+    total: formatCurrencyFn(item.total_price, globalCurrencyCode).replace(globalCurrencyCode, '').trim(),
   }));
 
   autoTable(doc, {
@@ -199,12 +199,12 @@ const generateSaleReceiptPdf = async (sale: Sale, settings: InvoiceSettings, for
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
   doc.text('TOTAL:', leftMargin + 35, yPos, { align: 'right' }); 
-  doc.text(formatCurrencyFn(sale.totalAmount, globalCurrencyCode), 76 - leftMargin, yPos, { align: 'right' });
+  doc.text(formatCurrencyFn(sale.total_amount, globalCurrencyCode), 76 - leftMargin, yPos, { align: 'right' });
   yPos += lineSpacing;
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Pago: ${sale.paymentMethod}`, leftMargin, yPos);
+  doc.text(`Pago: ${sale.payment_method}`, leftMargin, yPos);
   yPos += lineSpacing;
 
   doc.text('-------------------------------------', leftMargin, yPos); 
@@ -306,38 +306,38 @@ export default function SalesPage() {
     setSelectedSale(sale);
     const initialReturnItems: ReturnItemFormValues = {};
     sale.items.forEach(item => {
-      initialReturnItems[item.productId] = { quantity: 0, unitPrice: item.unitPrice, maxQuantity: item.quantity };
+      initialReturnItems[item.product_id] = { quantity: 0, unit_price: item.unit_price, maxQuantity: item.quantity };
     });
     setReturnItems(initialReturnItems);
     setIsViewModalOpen(false); 
     setIsReturnModalOpen(true);
   };
 
-  const handleReturnQuantityChange = (productId: string, quantity: string) => {
+  const handleReturnQuantityChange = (product_id: string, quantity: string) => {
     const numQuantity = parseInt(quantity, 10);
-    const itemConf = returnItems[productId];
+    const itemConf = returnItems[product_id];
     if (!itemConf) return;
 
     if (!isNaN(numQuantity) && numQuantity >= 0 && numQuantity <= itemConf.maxQuantity) {
       setReturnItems(prev => ({
         ...prev,
-        [productId]: { ...prev[productId], quantity: numQuantity },
+        [product_id]: { ...prev[product_id], quantity: numQuantity },
       }));
     } else if (quantity === "" || numQuantity < 0) {
       setReturnItems(prev => ({
         ...prev,
-        [productId]: { ...prev[productId], quantity: 0 },
+        [product_id]: { ...prev[product_id], quantity: 0 },
       }));
     } else if (numQuantity > itemConf.maxQuantity) {
       setReturnItems(prev => ({
         ...prev,
-        [productId]: { ...prev[productId], quantity: itemConf.maxQuantity },
+        [product_id]: { ...prev[product_id], quantity: itemConf.maxQuantity },
       }));
     }
   };
 
   const totalReturnAmount = useMemo(() => {
-    return Object.values(returnItems).reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+    return Object.values(returnItems).reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
   }, [returnItems]);
 
 
@@ -373,10 +373,10 @@ export default function SalesPage() {
 
     const itemsToSubmit = Object.entries(returnItems)
       .filter(([, itemDetails]) => itemDetails.quantity > 0)
-      .map(([productId, itemDetails]) => ({
-        productId,
+      .map(([product_id, itemDetails]) => ({
+        product_id,
         quantity: itemDetails.quantity,
-        unitPrice: itemDetails.unitPrice,
+        unit_price: itemDetails.unit_price,
       }));
 
     if (itemsToSubmit.length === 0) {
@@ -568,16 +568,16 @@ export default function SalesPage() {
               <TableRow key={sale.id}>
                 <TableCell className="font-medium text-xs sm:text-sm">{sale.id}</TableCell>
                 <TableCell className="hidden sm:table-cell text-xs sm:text-sm">{format(parseISO(sale.date), 'PPp')}</TableCell>
-                <TableCell className="text-xs sm:text-sm">{sale.customerName || 'N/A'}</TableCell>
+                <TableCell className="text-xs sm:text-sm">{sale.customer_name || 'N/A'}</TableCell>
                 <TableCell className="hidden md:table-cell text-xs">{sale.items.length}</TableCell>
                 {/* Subtotal and Tax cells removed */}
-                <TableCell className="text-right font-semibold">{formatCurrency(sale.totalAmount)}</TableCell>
+                <TableCell className="text-right font-semibold">{formatCurrency(sale.total_amount)}</TableCell>
                 <TableCell className="text-center hidden sm:table-cell">
                   <Badge variant={
-                    sale.paymentMethod === 'Card' ? 'default' :
-                      sale.paymentMethod === 'Cash' ? 'secondary' : 'outline'
+                    sale.payment_method === 'Card' ? 'default' :
+                      sale.payment_method === 'Cash' ? 'secondary' : 'outline'
                   }>
-                    {sale.paymentMethod}
+                    {sale.payment_method}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">
@@ -624,7 +624,7 @@ export default function SalesPage() {
               </DialogTitle>
               <DialogDescription>
                 Fecha: {format(parseISO(selectedSale.date), 'PPPp')} <br />
-                Cliente: {selectedSale.customerName || 'N/A'} | Pago: {selectedSale.paymentMethod} | Cajero: {selectedSale.cashierId}
+                Cliente: {selectedSale.customer_name || 'N/A'} | Pago: {selectedSale.payment_method} | Cajero: {selectedSale.cashier_id}
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
@@ -641,11 +641,11 @@ export default function SalesPage() {
                   </TableHeader>
                   <TableBody>
                     {selectedSale.items.map(item => (
-                      <TableRow key={item.productId}>
-                        <TableCell>{item.productName}</TableCell>
+                      <TableRow key={item.product_id}>
+                        <TableCell>{item.product_name}</TableCell>
                         <TableCell className="text-center">{item.quantity}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.totalPrice)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(item.total_price)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -653,7 +653,7 @@ export default function SalesPage() {
               </div>
               <div className="mt-4 space-y-1 text-right">
                 {/* Subtotal and Tax display removed */}
-                <p className="font-bold text-lg">Total General: {formatCurrency(selectedSale.totalAmount)}</p>
+                <p className="font-bold text-lg">Total General: {formatCurrency(selectedSale.total_amount)}</p>
               </div>
             </div>
             <DialogFooter className="flex-col sm:flex-row sm:justify-between items-center">

@@ -38,7 +38,7 @@ import {
 const ExpenseCategoryEnumSchema = z.enum(expenseCategories as [ExpenseCategoryEnum, ...ExpenseCategoryEnum[]]);
 
 const ExpenseFormSchema = z.object({
-  expenseDate: z.date({ required_error: "La fecha del gasto es obligatoria." }),
+  expense_date: z.date({ required_error: "La fecha del gasto es obligatoria." }),
   description: z.string().min(3, { message: "La descripción debe tener al menos 3 caracteres." }),
   category: ExpenseCategoryEnumSchema,
   amount: z.coerce.number().positive({ message: "El monto debe ser un número positivo." }),
@@ -48,7 +48,7 @@ const ExpenseFormSchema = z.object({
 type ExpenseFormValues = z.infer<typeof ExpenseFormSchema>;
 
 const defaultFormValues: Partial<ExpenseFormValues> = {
-  expenseDate: new Date(),
+  expense_date: new Date(),
   description: '',
   category: 'Other',
   amount: 0,
@@ -77,7 +77,7 @@ const fetchExpensesAPI = async (startDate?: Date, endDate?: Date): Promise<Daily
 const addExpenseAPI = async (newExpense: ExpenseFormValues): Promise<DailyExpense> => {
   const apiPayload = {
     ...newExpense,
-    expenseDate: format(newExpense.expenseDate, "yyyy-MM-dd"),
+    expense_date: format(newExpense.expenseDate, "yyyy-MM-dd"),
   };
   const response = await fetch('/api/expenses', {
     method: 'POST',
@@ -92,7 +92,7 @@ const addExpenseAPI = async (newExpense: ExpenseFormValues): Promise<DailyExpens
 };
 
 const updateExpenseAPI = async ({ id, data }: { id: number; data: ExpenseFormValues }): Promise<DailyExpense> => {
-  const apiPayload = { ...data, expenseDate: format(data.expenseDate, "yyyy-MM-dd") };
+  const apiPayload = { ...data, expense_date: format(data.expenseDate, "yyyy-MM-dd") };
   const response = await fetch(`/api/expenses/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -199,7 +199,7 @@ export default function ExpensesPage() {
     setFormMode('edit');
     setEditingExpense(expense);
     form.reset({
-      expenseDate: parseISO(expense.expenseDate),
+      expense_date: parseISO(expense.expenseDate),
       description: expense.description,
       category: expense.category,
       amount: expense.amount,
@@ -346,7 +346,7 @@ export default function ExpensesPage() {
                     <TableBody>
                       {displayedExpenses.map((expense) => (
                         <TableRow key={expense.id}>
-                          <TableCell className="text-sm whitespace-nowrap">{format(parseISO(expense.expenseDate), 'MMM d, yyyy')}</TableCell>
+                          <TableCell className="text-sm whitespace-nowrap">{format(parseISO(expense.expense_date), 'MMM d, yyyy')}</TableCell>
                           <TableCell className="font-medium">{expense.description}</TableCell>
                           <TableCell>{expense.category}</TableCell>
                           <TableCell className="text-right">{formatCurrency(expense.amount)}</TableCell>

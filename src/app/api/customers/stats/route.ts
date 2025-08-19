@@ -5,7 +5,7 @@ import { query } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
-    const result = await query('SELECT COUNT(*) as totalCustomers FROM Customers');
+    const result = await query('SELECT COUNT(*) as totalCustomers FROM customers');
     const totalCustomers = result.length > 0 ? parseInt(result[0].totalcustomers, 10) : 0;
     return NextResponse.json({ totalCustomers });
   } catch (error) {

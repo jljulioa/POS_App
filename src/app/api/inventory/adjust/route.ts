@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
     // Fetch current product details and lock the row
     const productResult = await client.query(
-      'SELECT id, name, stock FROM Products WHERE id = $1 FOR UPDATE',
+      'SELECT id, name, stock FROM products WHERE id = $1 FOR UPDATE',
       [productId]
     );
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     // Update product stock
     await client.query(
-      'UPDATE Products SET stock = $1 WHERE id = $2',
+      'UPDATE products SET stock = $1 WHERE id = $2',
       [newPhysicalCount, productId]
     );
 
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const transactionNotes = notes || `Physical inventory count adjustment. Change: ${quantityChange}.`;
     
     const transactionSql = `
-      INSERT INTO InventoryTransactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
+      INSERT INTO inventory_transactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `;
     await client.query(transactionSql, [

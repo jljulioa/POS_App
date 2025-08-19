@@ -42,7 +42,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen">
       {/* Left half with background image */}
       <div
-        className="hidden md:flex w-1/2 bg-cover bg-center bg-no-repeat filter"
+        className="hidden md:flex w-1/2 bg-cover bg-center bg-no-repeat filter mb-8 ml-8 mt-8 rounded-bl-xl rounded-tl-xl"
         style={{ backgroundImage: `url(${loginBg.src})` }}
       ></div>
 

@@ -6,7 +6,7 @@ import { query } from '@/lib/db';
 export async function GET(request: NextRequest) {
   try {
     // Items where stock is zero
-    const result = await query('SELECT COUNT(*) as totalOutOfStockItems FROM Products WHERE stock = 0');
+    const result = await query('SELECT COUNT(*) as totalOutOfStockItems FROM products WHERE stock = 0');
     const totalOutOfStockItems = result.length > 0 ? parseInt(result[0].totaloutofstockitems, 10) : 0;
     return NextResponse.json({ totalOutOfStockItems });
   } catch (error) {

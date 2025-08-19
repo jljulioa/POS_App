@@ -26,22 +26,22 @@ export async function GET(request: NextRequest) {
 
     // Fetch all sales and items within the 5-day range in fewer queries
     const salesInRange = await query(
-      `SELECT id, date, totalamount FROM Sales WHERE date >= $1 AND date < $2 ORDER BY date ASC`,
+      `SELECT id, date, total_amount FROM sales WHERE date >= $1 AND date < $2 ORDER BY date ASC`,
       [startOfDay(fiveDaysAgo), endOfDay(today)]
     );
 
     const saleIdsInRange = salesInRange.map(s => s.id);
-    let saleItemsInRange: any[] = [];
+    let sale_itemsInRange: any[] = [];
     if (saleIdsInRange.length > 0) {
         const itemPlaceholders = saleIdsInRange.map((_, index) => `$${index + 1}`).join(',');
-        saleItemsInRange = await query(
-            `SELECT sale_id, quantity, costprice, totalprice FROM SaleItems WHERE sale_id IN (${itemPlaceholders})`,
+        sale_itemsInRange = await query(
+            `SELECT sale_id, quantity, cost_price, total_price FROM sale_items WHERE sale_id IN (${itemPlaceholders})`,
             saleIdsInRange
         );
     }
     
     const itemsBySaleId = new Map<string, any[]>();
-    saleItemsInRange.forEach(item => {
+    sale_itemsInRange.forEach(item => {
         if (!itemsBySaleId.has(item.sale_id)) {
             itemsBySaleId.set(item.sale_id, []);
         }
@@ -62,10 +62,10 @@ export async function GET(request: NextRequest) {
       });
 
       for (const sale of salesOnThisDay) {
-        dailyRevenue += parseFloat(sale.totalamount || 0);
+        dailyRevenue += parseFloat(sale.total_amount || 0);
         const itemsForThisSale = itemsBySaleId.get(sale.id) || [];
         for (const item of itemsForThisSale) {
-          dailyCogsValue += (parseFloat(item.costprice || 0) * parseInt(item.quantity, 10));
+          dailyCogsValue += (parseFloat(item.cost_price || 0) * parseInt(item.quantity, 10));
         }
       }
       

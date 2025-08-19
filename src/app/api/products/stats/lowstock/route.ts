@@ -5,8 +5,8 @@ import { query } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
-    // Items where stock is below minStock but not zero
-    const result = await query('SELECT COUNT(*) as totalLowStockItems FROM Products WHERE stock > 0 AND stock < minStock');
+    // Items where stock is below min_stock but not zero
+    const result = await query('SELECT COUNT(*) as totalLowStockItems FROM products WHERE stock > 0 AND stock < min_stock');
     const totalLowStockItems = result.length > 0 ? parseInt(result[0].totallowstockitems, 10) : 0;
     return NextResponse.json({ totalLowStockItems });
   } catch (error) {

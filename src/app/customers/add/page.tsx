@@ -22,10 +22,10 @@ const CustomerFormSchema = z.object({
   email: z.string().email({ message: "Dirección de correo electrónico no válida." }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
-  identificationNumber: z.string().optional().or(z.literal('')), // Added new field
+  identification_number: z.string().optional().or(z.literal('')), // Added new field
   // purchaseHistoryCount and totalSpent will be managed by backend or derived, not typically part of create form
-  creditLimit: z.coerce.number().min(0, "El límite de crédito debe ser no negativo.").optional(),
-  outstandingBalance: z.coerce.number().optional(), // Can be negative if customer has credit
+  credit_limit: z.coerce.number().min(0, "El límite de crédito debe ser no negativo.").optional(),
+  outstanding_balance: z.coerce.number().optional(), // Can be negative if customer has credit
 });
 
 type CustomerFormValues = z.infer<typeof CustomerFormSchema>;
@@ -58,13 +58,11 @@ export default function AddCustomerPage() {
       email: '',
       phone: '',
       address: '',
-      identificationNumber: '', // Added default
-      creditLimit: undefined,
-      outstandingBalance: undefined,
+      identification_number: '', // Added default
+      credit_limit: undefined,
+      outstanding_balance: undefined,
     },
   });
-
-  const mutation = useMutation<Customer, Error, CustomerFormValues>({
     mutationFn: addCustomer,
     onSuccess: (data) => {
       toast({
@@ -123,7 +121,7 @@ export default function AddCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="identificationNumber"
+                name="identification_number"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Número de Identificación</FormLabel>
@@ -175,7 +173,7 @@ export default function AddCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="creditLimit"
+                name="credit_limit"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Límite de Crédito ($)</FormLabel>
@@ -188,7 +186,7 @@ export default function AddCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="outstandingBalance"
+                name="outstanding_balance"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Saldo Pendiente ($)</FormLabel>

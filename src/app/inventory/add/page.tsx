@@ -25,14 +25,14 @@ const ProductFormSchema = z.object({
   reference: z.string().min(3, { message: "La referencia debe tener al menos 3 caracteres." }),
   barcode: z.string().optional().or(z.literal('')),
   stock: z.coerce.number().int().min(0, { message: "El stock debe ser un número entero no negativo." }),
-  categoryId: z.coerce.number().int().positive({ message: "La categoría es obligatoria." }), // Changed from category: string
+  category_id: z.coerce.number().int().positive({ message: "La categoría es obligatoria." }), // Changed from category: string
   brand: z.string().min(2, { message: "La marca es obligatoria." }),
-  minStock: z.coerce.number().int().min(0, { message: "El stock mínimo debe ser un número entero no negativo." }),
-  maxStock: z.coerce.number().int().min(0, { message: "El stock máximo debe ser un número entero no negativo." }).optional(),
+  min_stock: z.coerce.number().int().min(0, { message: "El stock mínimo debe ser un número entero no negativo." }),
+  max_stock: z.coerce.number().int().min(0, { message: "El stock máximo debe ser un número entero no negativo." }).optional(),
   cost: z.coerce.number().min(0, { message: "El costo debe ser un número no negativo." }),
   price: z.coerce.number().min(0, { message: "El precio debe ser un número no negativo." }),
-  imageUrl: z.string().url({ message: "Por favor, ingrese una URL válida." }).optional().or(z.literal('')),
-  dataAiHint: z.string().max(50, { message: "La pista de IA no puede exceder los 50 caracteres."}).optional(),
+  image_url: z.string().url({ message: "Por favor, ingrese una URL válida." }).optional().or(z.literal('')),
+  data_ai_hint: z.string().max(50, { message: "La pista de IA no puede exceder los 50 caracteres."}).optional(),
 });
 
 type ProductFormValues = z.infer<typeof ProductFormSchema>;
@@ -81,14 +81,14 @@ export default function AddProductPage() {
       reference: '',
       barcode: '',
       stock: 0,
-      categoryId: undefined, // Initial value for categoryId
+      category_id: undefined, // Initial value for category_id
       brand: '',
-      minStock: 0,
-      maxStock: undefined,
+      min_stock: 0,
+      max_stock: undefined,
       cost: 0,
       price: 0,
-      imageUrl: '',
-      dataAiHint: '',
+      image_url: '',
+      data_ai_hint: '',
     },
   });
 
@@ -190,7 +190,7 @@ export default function AddProductPage() {
               />
               <FormField
                 control={form.control}
-                name="categoryId"
+                name="category_id"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Categoría *</FormLabel>
@@ -250,7 +250,7 @@ export default function AddProductPage() {
               />
               <FormField
                 control={form.control}
-                name="minStock"
+                name="min_stock"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stock Mínimo *</FormLabel>
@@ -263,7 +263,7 @@ export default function AddProductPage() {
               />
               <FormField
                 control={form.control}
-                name="maxStock"
+                name="max_stock"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Stock Máximo</FormLabel>
@@ -302,7 +302,7 @@ export default function AddProductPage() {
               />
                <FormField
                 control={form.control}
-                name="imageUrl"
+                name="image_url"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>URL de la Imagen</FormLabel>
@@ -318,7 +318,7 @@ export default function AddProductPage() {
               />
               <FormField
                 control={form.control}
-                name="dataAiHint"
+                name="data_ai_hint"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Pista de Imagen para IA</FormLabel>

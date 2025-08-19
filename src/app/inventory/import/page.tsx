@@ -24,12 +24,12 @@ type ProductImportAPISchema = {
   stock: number;
   category_id?: number | null; // Changed from categoryId to category_id
   brand?: string | null;
-  minStock: number;
-  maxStock?: number | null;
+  min_stock: number;
+  max_stock?: number | null;
   cost: number;
   price: number;
-  imageUrl?: string | null;
-  dataAiHint?: string | null;
+  image_url?: string | null;
+  data_ai_hint?: string | null;
 };
 
 
@@ -147,8 +147,8 @@ export default function ImportInventoryPage() {
           }
           
           const stock = parseInt(row.stock, 10);
-          const minStock = parseInt(row.minStock, 10);
-          const maxStock = row.maxStock ? parseInt(row.maxStock, 10) : undefined;
+          const min_stock = parseInt(row.minStock, 10);
+          const max_stock = row.maxStock ? parseInt(row.maxStock, 10) : undefined;
           const cost = parseFloat(row.cost);
           const price = parseFloat(row.price);
           
@@ -158,8 +158,8 @@ export default function ImportInventoryPage() {
 
 
           if (isNaN(stock)) { processingErrors.push({row: index + 1, error: `Valor de 'stock' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
-          if (isNaN(minStock)) { processingErrors.push({row: index + 1, error: `Valor de 'minStock' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
-          if (maxStock !== undefined && isNaN(maxStock)) { processingErrors.push({row: index + 1, error: `Valor de 'maxStock' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
+          if (isNaN(min_stock)) { processingErrors.push({row: index + 1, error: `Valor de 'minStock' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
+          if (max_stock !== undefined && isNaN(max_stock)) { processingErrors.push({row: index + 1, error: `Valor de 'maxStock' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
           if (isNaN(cost)) { processingErrors.push({row: index + 1, error: `Valor de 'cost' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
           if (isNaN(price)) { processingErrors.push({row: index + 1, error: `Valor de 'price' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
           if (categoryId !== undefined && isNaN(categoryId)) { processingErrors.push({row: index + 1, error: `ID de categoría 'category_id' inválido para el código ${code}. Debe ser un número.`, rawData: row }); return; }
@@ -173,12 +173,12 @@ export default function ImportInventoryPage() {
             stock: stock,
             category_id: categoryId, // Corrected: use category_id as the key
             brand: row.brand?.trim() || 'N/A',
-            minStock: minStock,
-            maxStock: maxStock === undefined ? null : maxStock, // Ensure maxStock is null if not provided or 0
+            min_stock: min_stock,
+            max_stock: max_stock === undefined ? null : max_stock, // Ensure maxStock is null if not provided or 0
             cost: cost,
             price: price,
-            imageUrl: row.imageUrl?.trim() || null,
-            dataAiHint: row.dataAiHint?.trim() || null,
+            image_url: row.imageUrl?.trim() || null,
+            data_ai_hint: row.dataAiHint?.trim() || null,
           });
         });
 
@@ -228,9 +228,9 @@ export default function ImportInventoryPage() {
             <CardDescription>
               Asegúrese de que su archivo CSV tenga una fila de encabezado. Columnas esperadas:
               <code className="block bg-muted p-2 rounded-md text-xs my-2 overflow-x-auto">
-                name, code, reference, barcode, stock, category_id, brand, minStock, maxStock, cost, price, imageUrl, dataAiHint
+                name, code, reference, barcode, stock, category_id, brand, min_stock, max_stock, cost, price, image_url, data_ai_hint
               </code>
-              <span className="font-semibold">'name', 'code', 'stock', 'minStock', 'cost', 'price'</span> son estrictamente obligatorios.
+              <span className="font-semibold">'name', 'code', 'stock', 'min_stock', 'cost', 'price'</span> son estrictamente obligatorios.
               'category_id' debe ser el ID numérico de una categoría existente. Otros campos son opcionales o usarán valores predeterminados.
             </CardDescription>
           </CardHeader>

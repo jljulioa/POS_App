@@ -6,42 +6,42 @@ import { z } from 'zod';
 
 // Import or redefine SaleItemForTicket to match the main route's definition
 interface SaleItemForTicket {
-  productId: string;
-  productName: string;
+  product_id: string;
+  product_name: string;
   quantity: number;
-  unitPrice: number;
-  originalUnitPrice: number;
-  costPrice: number;
-  discountPercentage: number;
-  totalPrice: number;
+  unit_price: number;
+  original_unit_price: number;
+  cost_price: number;
+  discount_percentage: number;
+  total_price: number;
 }
 
 export interface SalesTicketDB {
   id: string;
   name: string;
   cart_items: SaleItemForTicket[];
-  status: 'Active' | 'On Hold' | 'Pending Payment';
+  status: 'open' | 'closed' | 'canceled';
   customer_id?: string | null;
   customer_name?: string | null;
   created_at: string;
-  last_updated_at: string;
+  updated_at: string;
 }
 
 const SaleItemSchema = z.object({
-  productId: z.string(),
-  productName: z.string(),
+  product_id: z.string(),
+  product_name: z.string(),
   quantity: z.number().int().min(1, "Quantity must be at least 1"),
-  unitPrice: z.number().min(0),
-  originalUnitPrice: z.number().min(0),
-  costPrice: z.number().min(0),
-  discountPercentage: z.number().min(0).max(100).default(0),
-  totalPrice: z.number().min(0),
+  unit_price: z.number().min(0),
+  original_unit_price: z.number().min(0),
+  cost_price: z.number().min(0),
+  discount_percentage: z.number().min(0).max(100).default(0),
+  total_price: z.number().min(0),
 });
 
 const SalesTicketUpdateSchema = z.object({
   name: z.string().min(1, { message: "Ticket name cannot be empty." }).optional(),
   cart_items: z.array(SaleItemSchema).optional(), 
-  status: z.enum(['Active', 'On Hold', 'Pending Payment']).optional(),
+  status: z.enum(['open', 'closed', 'canceled']).optional(),
   customer_id: z.string().nullable().optional(),
   customer_name: z.string().nullable().optional(),
 });
@@ -51,25 +51,25 @@ const parseSalesTicketFromDB = (dbTicket: any): SalesTicketDB => {
 
   const parsedCartItems = (dbTicket.cart_items || []).map((item: any): SaleItemForTicket | null => {
     const quantity = parseInt(String(item.quantity || '0'), 10);
-    const productId = String(item.productId || '');
+    const product_id = String(item.product_id || '');
     
-    if (!productId || quantity < 1) {
+    if (!product_id || quantity < 1) {
       return null;
     }
     
-    const originalUnitPrice = parseFloat(String(item.originalUnitPrice || item.unitPrice || '0')) || 0;
-    const discountPercentage = parseFloat(String(item.discountPercentage || '0')) || 0;
-    const unitPrice = parseFloat(String(item.unitPrice || '0')) || (originalUnitPrice * (1 - discountPercentage / 100));
+    const original_unit_price = parseFloat(String(item.original_unit_price || item.unit_price || '0')) || 0;
+    const discount_percentage = parseFloat(String(item.discount_percentage || '0')) || 0;
+    const unit_price = parseFloat(String(item.unit_price || '0')) || (original_unit_price * (1 - discount_percentage / 100));
 
     return {
-      productId: productId,
-      productName: String(item.productName || 'Unknown Product'),
+      product_id: product_id,
+      product_name: String(item.product_name || 'Unknown Product'),
       quantity: quantity,
-      unitPrice: unitPrice,
-      originalUnitPrice: originalUnitPrice,
-      costPrice: parseFloat(String(item.costPrice || '0')) || 0,
-      discountPercentage: discountPercentage,
-      totalPrice: parseFloat(String(item.totalPrice || '0')) || (unitPrice * quantity),
+      unit_price: unit_price,
+      original_unit_price: original_unit_price,
+      cost_price: parseFloat(String(item.cost_price || '0')) || 0,
+      discount_percentage: discount_percentage,
+      total_price: parseFloat(String(item.total_price || '0')) || (unit_price * quantity),
     };
   }).filter((item: SaleItemForTicket | null): item is SaleItemForTicket => item !== null);
 
@@ -77,11 +77,11 @@ const parseSalesTicketFromDB = (dbTicket: any): SalesTicketDB => {
     id: String(dbTicket.id),
     name: String(dbTicket.name || 'Unnamed Ticket'),
     cart_items: parsedCartItems,
-    status: dbTicket.status || 'Active',
+    status: dbTicket.status || 'open',
     customer_id: dbTicket.customer_id || null,
     customer_name: dbTicket.customer_name || null,
     created_at: new Date(dbTicket.created_at || Date.now()).toISOString(),
-    last_updated_at: new Date(dbTicket.last_updated_at || Date.now()).toISOString(),
+    updated_at: new Date(dbTicket.updated_at || Date.now()).toISOString(),
   };
 };
 
@@ -89,7 +89,7 @@ const parseSalesTicketFromDB = (dbTicket: any): SalesTicketDB => {
 export async function GET(request: NextRequest, { params }: { params: { ticketId: string } }) {
   const { ticketId } = params;
   try {
-    const dbResult = await query('SELECT * FROM SalesTickets WHERE id = $1', [ticketId]);
+    const dbResult = await query('SELECT * FROM sales_tickets WHERE id = $1', [ticketId]);
     if (dbResult.length === 0) {
       return NextResponse.json({ message: 'Sales ticket not found' }, { status: 404 });
     }
@@ -103,7 +103,7 @@ export async function GET(request: NextRequest, { params }: { params: { ticketId
 
 // PUT handler to update an existing sales ticket
 export async function PUT(request: NextRequest, { params }: { params: { ticketId: string } }) {
-  const { ticketId } = params;
+  const { ticketId } = await params;
   try {
     const body = await request.json();
     const validation = SalesTicketUpdateSchema.safeParse(body);
@@ -113,7 +113,7 @@ export async function PUT(request: NextRequest, { params }: { params: { ticketId
       return NextResponse.json({ message: 'Invalid sales ticket data for update', errors: validation.error.format() }, { status: 400 });
     }
 
-    const currentTicketResult = await query('SELECT * FROM SalesTickets WHERE id = $1', [ticketId]);
+    const currentTicketResult = await query('SELECT * FROM sales_tickets WHERE id = $1', [ticketId]);
     if (currentTicketResult.length === 0) {
       return NextResponse.json({ message: 'Sales ticket not found for update' }, { status: 404 });
     }
@@ -140,13 +140,13 @@ export async function PUT(request: NextRequest, { params }: { params: { ticketId
         return NextResponse.json({ message: "No fields to update provided." }, { status: 400 });
     }
     
-    updateFields.push(`last_updated_at = CURRENT_TIMESTAMP`); // Always update last_updated_at
+    updateFields.push(`updated_at = CURRENT_TIMESTAMP`); // Always update updated_at
 
     const sql = `
-      UPDATE SalesTickets
+      UPDATE sales_tickets
       SET ${updateFields.join(', ')}
       WHERE id = ${addParam(ticketId)}
-      RETURNING *
+      RETURNING id, name, cart_items, status, customer_id, customer_name, created_at, updated_at
     `;
 
     const result = await query(sql, queryParams);
@@ -167,7 +167,7 @@ export async function PUT(request: NextRequest, { params }: { params: { ticketId
 export async function DELETE(_request: NextRequest, { params }: { params: { ticketId: string } }) {
   const { ticketId } = params;
   try {
-    const result = await query('DELETE FROM SalesTickets WHERE id = $1 RETURNING id', [ticketId]);
+    const result = await query('DELETE FROM sales_tickets WHERE id = $1 RETURNING id', [ticketId]);
 
     if (result.length === 0) {
       return NextResponse.json({ message: 'Sales ticket not found or already deleted' }, { status: 404 });

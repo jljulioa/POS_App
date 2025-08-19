@@ -26,13 +26,13 @@ const ExpenseCreateSchema = z.object({
 const parseExpenseFromDB = (dbExpense: any): DailyExpense => {
   return {
     id: parseInt(dbExpense.id, 10),
-    expenseDate: format(new Date(dbExpense.expensedate), 'yyyy-MM-dd'),
+    expenseDate: format(new Date(dbExpense.expense_date), 'yyyy-MM-dd'),
     description: dbExpense.description,
     category: dbExpense.category as ExpenseCategoryEnum,
     amount: parseFloat(dbExpense.amount),
     notes: dbExpense.notes,
-    createdAt: new Date(dbExpense.createdat).toISOString(),
-    updatedAt: new Date(dbExpense.updatedat).toISOString(),
+    created_at: new Date(dbExpense.created_at).toISOString(),
+    updated_at: new Date(dbExpense.updated_at).toISOString(),
   };
 };
 
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
   const startDateParam = searchParams.get('startDate');
   const endDateParam = searchParams.get('endDate');
 
-  let sql = 'SELECT id, expenseDate, description, category, amount, notes, createdAt, updatedAt FROM DailyExpenses';
+  let sql = 'SELECT id, expense_date, description, category, amount, notes, created_at, updated_at FROM daily_expenses';
   const queryParams: any[] = [];
   const conditions: string[] = [];
   let paramIndex = 1;
@@ -52,16 +52,16 @@ export async function GET(request: NextRequest) {
     const startDate = parseISO(startDateParam);
     const endDate = parseISO(endDateParam);
     if (isValid(startDate) && isValid(endDate)) {
-      conditions.push(`expenseDate >= $${paramIndex++}`);
+      conditions.push(`expense_date >= ${paramIndex++}`);
       queryParams.push(format(startDate, 'yyyy-MM-dd'));
-      conditions.push(`expenseDate <= $${paramIndex++}`);
+      conditions.push(`expense_date <= ${paramIndex++}`);
       queryParams.push(format(endDate, 'yyyy-MM-dd'));
     }
   } else if (dateParam) {
     if (dateParam === 'today') {
-      conditions.push(`expenseDate = CURRENT_DATE`);
+      conditions.push(`expense_date = CURRENT_DATE`);
     } else if (isValid(parseISO(dateParam))) {
-      conditions.push(`expenseDate = $${paramIndex++}`);
+      conditions.push(`expense_date = ${paramIndex++}`);
       queryParams.push(dateParam);
     }
   }
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
   if (conditions.length > 0) {
     sql += ` WHERE ${conditions.join(' AND ')}`;
   }
-  sql += ' ORDER BY expenseDate DESC, createdAt DESC';
+  sql += ' ORDER BY expense_date DESC, created_at DESC';
 
   try {
     const dbExpenses = await query(sql, queryParams);
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     const { expenseDate, description, category, amount, notes } = validation.data;
 
     const sqlInsert = `
-      INSERT INTO DailyExpenses (expenseDate, description, category, amount, notes)
+      INSERT INTO daily_expenses (expense_date, description, category, amount, notes)
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *
     `;

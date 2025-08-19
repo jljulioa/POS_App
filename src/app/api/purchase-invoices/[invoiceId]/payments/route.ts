@@ -14,7 +14,7 @@ export async function GET(request: NextRequest, { params }: { params: { invoiceI
     const { invoiceId } = params;
     try {
         const pool = await getPool();
-        const paymentsResult = await pool.query('SELECT * FROM PurchaseInvoicePayments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
+        const paymentsResult = await pool.query('SELECT * FROM purchase_invoice_payments WHERE purchase_invoice_id = $1 ORDER BY payment_date DESC', [invoiceId]);
         return NextResponse.json(paymentsResult.rows);
     } catch (error) {
         console.error(`Failed to fetch payments for invoice ${invoiceId}:`, error);
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: { invoice
     await client.query('BEGIN');
 
     // Lock the invoice row and get current balance and total amount
-    const invoiceResult = await client.query('SELECT balance_due, totalamount FROM PurchaseInvoices WHERE id = $1 FOR UPDATE', [invoiceId]);
+    const invoiceResult = await client.query('SELECT balance_due, totalamount FROM purchase_invoices WHERE id = $1 FOR UPDATE', [invoiceId]);
 
     if (invoiceResult.rowCount === 0) {
       await client.query('ROLLBACK');
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: { params: { invoice
 
     // Insert the payment record, letting the DB handle the payment_date with its default value
     await client.query(
-      'INSERT INTO PurchaseInvoicePayments (purchase_invoice_id, amount, payment_method, notes) VALUES ($1, $2, $3, $4)',
+      'INSERT INTO purchase_invoice_payments (purchase_invoice_id, amount, payment_method, notes) VALUES ($1, $2, $3, $4)',
       [invoiceId, amount, payment_method, notes || null]
     );
 
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest, { params }: { params: { invoice
     
     // A simpler, more direct UPDATE statement
     const paymentStatusUpdateSql = `
-        UPDATE PurchaseInvoices
+        UPDATE purchase_invoices
         SET
             balance_due = $1,
             payment_status = $2

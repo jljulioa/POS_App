@@ -254,9 +254,9 @@ function InventoryPageContent({ productsData, categoriesData }: { productsData: 
 
       let matchesStockStatus = true;
       if (filterStockStatus === 'in_stock') {
-        matchesStockStatus = product.stock > 0 && product.stock >= product.minStock;
+        matchesStockStatus = product.stock > 0 && product.stock >= product.min_stock;
       } else if (filterStockStatus === 'low_stock') {
-        matchesStockStatus = product.stock > 0 && product.stock < product.minStock;
+        matchesStockStatus = product.stock > 0 && product.stock < product.min_stock;
       } else if (filterStockStatus === 'out_of_stock') {
         matchesStockStatus = product.stock === 0;
       }
@@ -495,7 +495,7 @@ function InventoryPageContent({ productsData, categoriesData }: { productsData: 
           <TableBody>
             {displayedProducts.map((product) => (
               <TableRow key={product.id}>
-                <TableCell><Image src={product.imageUrl || `https://placehold.co/50x50.png?text=${product.name.substring(0,2)}`} alt={product.name} width={50} height={50} className="rounded-md object-cover" data-ai-hint={product.dataAiHint || "motorcycle part"} /></TableCell>
+                <TableCell><Image src={product.image_url || `https://placehold.co/50x50.png?text=${product.name.substring(0,2)}`} alt={product.name} width={50} height={50} className="rounded-md object-cover" data-ai-hint={product.data_ai_hint || "motorcycle part"} /></TableCell>
                 <TableCell className="font-medium">{product.name}</TableCell>
                 <TableCell className="hidden md:table-cell">{product.code}</TableCell>
                 <TableCell className="hidden lg:table-cell">{product.reference}</TableCell>
@@ -507,7 +507,7 @@ function InventoryPageContent({ productsData, categoriesData }: { productsData: 
                 <TableCell className="text-right font-semibold text-green-600 hidden sm:table-cell">{formatCurrency(product.price - product.cost)}</TableCell>
                 <TableCell className="text-center hidden sm:table-cell">
                   {product.stock === 0 ? <Badge variant="destructive">Agotado</Badge> :
-                   product.stock < product.minStock ? <Badge variant="outline" className="border-yellow-500 text-yellow-600">Stock Bajo</Badge> :
+                   product.stock < product.min_stock ? <Badge variant="outline" className="border-yellow-500 text-yellow-600">Stock Bajo</Badge> :
                    <Badge variant="secondary" className="border-green-500 text-green-600 bg-green-100">En Stock</Badge>}
                 </TableCell>
                 <TableCell className="text-center"><ProductRowActions product={product} deleteMutation={deleteMutation} onBarcodeClick={handleBarcodeModalOpen} /></TableCell>

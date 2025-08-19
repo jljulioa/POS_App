@@ -10,11 +10,11 @@ const CustomerUpdateSchema = z.object({
   email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
-  identificationNumber: z.string().optional().or(z.literal('')), // Added new field
-  purchaseHistoryCount: z.coerce.number().int().min(0).optional(), // Optional on update
-  totalSpent: z.coerce.number().min(0).optional(), // Optional on update
-  creditLimit: z.coerce.number().min(0).optional(),
-  outstandingBalance: z.coerce.number().optional(),
+  identification_number: z.string().optional().or(z.literal('')), // Added new field
+  purchase_history_count: z.coerce.number().int().min(0).optional(), // Optional on update
+  total_spent: z.coerce.number().min(0).optional(), // Optional on update
+  credit_limit: z.coerce.number().min(0).optional(),
+  outstanding_balance: z.coerce.number().optional(),
 });
 
 // Helper function to parse customer fields from DB
@@ -26,11 +26,11 @@ const parseCustomerFromDB = (dbCustomer: any): Customer => {
     email: dbCustomer.email,
     phone: dbCustomer.phone,
     address: dbCustomer.address,
-    identificationNumber: dbCustomer.identification_number, // Added new field
-    purchaseHistoryCount: parseInt(dbCustomer.purchasehistorycount, 10) || 0,
-    totalSpent: parseFloat(dbCustomer.totalspent) || 0,
-    creditLimit: dbCustomer.creditlimit !== null ? parseFloat(dbCustomer.creditlimit) : undefined,
-    outstandingBalance: dbCustomer.outstandingbalance !== null ? parseFloat(dbCustomer.outstandingbalance) : undefined,
+    identification_number: dbCustomer.identification_number, // Added new field
+    purchase_history_count: parseInt(dbCustomer.purchase_history_count, 10) || 0,
+    total_spent: parseFloat(dbCustomer.total_spent) || 0,
+    credit_limit: dbCustomer.credit_limit !== null ? parseFloat(dbCustomer.credit_limit) : undefined,
+    outstanding_balance: dbCustomer.outstanding_balance !== null ? parseFloat(dbCustomer.outstanding_balance) : undefined,
   };
 };
 
@@ -38,7 +38,7 @@ const parseCustomerFromDB = (dbCustomer: any): Customer => {
 export async function GET(request: NextRequest, { params }: { params: { customerId: string } }) {
   const customerId = params.customerId;
   try {
-    const dbCustomers = await query('SELECT id, name, email, phone, address, identification_number, purchasehistorycount, totalspent, creditlimit, outstandingbalance FROM Customers WHERE id = $1', [customerId]);
+    const dbCustomers = await query('SELECT id, name, email, phone, address, identification_number, purchase_history_count, total_spent, credit_limit, outstanding_balance FROM customers WHERE id = $1', [customerId]);
     if (dbCustomers.length === 0) {
       return NextResponse.json({ message: 'Customer not found' }, { status: 404 });
     }
@@ -62,22 +62,22 @@ export async function PUT(request: NextRequest, { params }: { params: { customer
     }
 
     const {
-        name, email, phone, address, identificationNumber, purchaseHistoryCount,
-        totalSpent, creditLimit, outstandingBalance
+        name, email, phone, address, identification_number, purchase_history_count,
+        total_spent, credit_limit, outstanding_balance
     } = validation.data;
 
     const sql = `
-      UPDATE Customers
+      UPDATE customers
       SET name = $1, email = $2, phone = $3, address = $4, identification_number = $5,
-          purchasehistorycount = COALESCE($6, purchasehistorycount), -- Keep old value if not provided
-          totalspent = COALESCE($7, totalspent),             -- Keep old value if not provided
-          creditlimit = $8, outstandingbalance = $9
+          purchase_history_count = COALESCE($6, purchase_history_count), -- Keep old value if not provided
+          total_spent = COALESCE($7, total_spent),             -- Keep old value if not provided
+          credit_limit = $8, outstanding_balance = $9
       WHERE id = $10
       RETURNING *
     `;
     const queryParams = [
-        name, email || null, phone || null, address || null, identificationNumber || null,
-        purchaseHistoryCount, totalSpent, creditLimit ?? null, outstandingBalance ?? null,
+        name, email || null, phone || null, address || null, identification_number || null,
+        purchase_history_count, total_spent, credit_limit ?? null, outstanding_balance ?? null,
         customerId
     ];
 
@@ -107,7 +107,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { custo
   try {
     // Optional: Check for related records (e.g., sales) before deleting
     // For this example, we'll proceed with direct deletion.
-    const result = await query('DELETE FROM Customers WHERE id = $1 RETURNING id, name', [customerId]);
+    const result = await query('DELETE FROM customers WHERE id = $1 RETURNING id, name', [customerId]);
 
     if (result.length === 0) {
       return NextResponse.json({ message: 'Customer not found' }, { status: 404 });

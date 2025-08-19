@@ -4,36 +4,36 @@ import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { z } from 'zod';
 
-// Ensure SaleItem type includes costPrice if it's not already globally defined and imported
-// For consistency, let's define SaleItem locally here for tickets, ensuring costPrice is present.
+// Ensure SaleItem type includes cost_price if it's not already globally defined and imported
+// For consistency, let's define SaleItem locally here for tickets, ensuring cost_price is present.
 export interface SaleItemForTicket {
-  productId: string;
-  productName: string;
+  product_id: string;
+  product_name: string;
   quantity: number;
-  unitPrice: number; // This will be the effective/discounted unit price
-  originalUnitPrice: number; // The price before any discount
-  costPrice: number;
-  discountPercentage: number; // Discount applied to this item
-  totalPrice: number; // Effective total price (quantity * unitPrice)
+  unit_price: number; // This will be the effective/discounted unit price
+  original_unit_price: number; // The price before any discount
+  cost_price: number;
+  discount_percentage: number; // Discount applied to this item
+  total_price: number; // Effective total price (quantity * unit_price)
 }
 
 // Zod schema for SaleItem (consistent with POS page and sales API)
 const SaleItemSchema = z.object({
-  productId: z.string(),
-  productName: z.string(),
+  product_id: z.string(),
+  product_name: z.string(),
   quantity: z.number().int().min(1, "Quantity must be at least 1"),
-  unitPrice: z.number().min(0), 
-  originalUnitPrice: z.number().min(0),
-  costPrice: z.number().min(0), 
-  discountPercentage: z.number().min(0).max(100).default(0),
-  totalPrice: z.number().min(0),
+  unit_price: z.number().min(0), 
+  original_unit_price: z.number().min(0),
+  cost_price: z.number().min(0), 
+  discount_percentage: z.number().min(0).max(100).default(0),
+  total_price: z.number().min(0),
 });
 
 // Zod schema for SalesTicket creation
 const SalesTicketCreateSchema = z.object({
   name: z.string().min(1, { message: "Ticket name cannot be empty." }),
   cart_items: z.array(SaleItemSchema).optional().default([]),
-  status: z.enum(['Active', 'On Hold', 'Pending Payment']),
+  status: z.enum(['open', 'closed', 'canceled']),
   customer_id: z.string().optional().nullable(),
   customer_name: z.string().optional().nullable(),
 });
@@ -43,37 +43,37 @@ export interface SalesTicketDB {
   id: string;
   name: string;
   cart_items: SaleItemForTicket[]; 
-  status: 'Active' | 'On Hold' | 'Pending Payment';
+  status: 'open' | 'closed' | 'canceled';
   customer_id?: string | null;
   customer_name?: string | null;
   created_at: string;
-  last_updated_at: string;
+  updated_at: string;
 }
 
 // Helper function to parse SalesTicket from DB, with robust cart_item parsing
 const parseSalesTicketFromDB = (dbTicket: any): SalesTicketDB => {
   const parsedCartItems = (dbTicket.cart_items || []).map((item: any): SaleItemForTicket | null => {
     const quantity = parseInt(String(item.quantity || '0'), 10);
-    const productId = String(item.productId || '');
+    const product_id = String(item.product_id || '');
 
-    if (!productId || quantity < 1) {
+    if (!product_id || quantity < 1) {
       return null; 
     }
 
-    const originalUnitPrice = parseFloat(String(item.originalUnitPrice || item.unitPrice || '0')) || 0; // Fallback to unitPrice if original is missing
-    const discountPercentage = parseFloat(String(item.discountPercentage || '0')) || 0;
-    const unitPrice = parseFloat(String(item.unitPrice || '0')) || (originalUnitPrice * (1 - discountPercentage / 100));
+    const original_unit_price = parseFloat(String(item.original_unit_price || item.unit_price || '0')) || 0; // Fallback to unit_price if original is missing
+    const discount_percentage = parseFloat(String(item.discount_percentage || '0')) || 0;
+    const unit_price = parseFloat(String(item.unit_price || '0')) || (original_unit_price * (1 - discount_percentage / 100));
 
 
     return {
-      productId: productId,
-      productName: String(item.productName || 'Unknown Product'),
+      product_id: product_id,
+      product_name: String(item.product_name || 'Unknown Product'),
       quantity: quantity,
-      unitPrice: unitPrice,
-      originalUnitPrice: originalUnitPrice,
-      costPrice: parseFloat(String(item.costPrice || '0')) || 0,
-      discountPercentage: discountPercentage,
-      totalPrice: parseFloat(String(item.totalPrice || '0')) || (unitPrice * quantity),
+      unit_price: unit_price,
+      original_unit_price: original_unit_price,
+      cost_price: parseFloat(String(item.cost_price || '0')) || 0,
+      discount_percentage: discount_percentage,
+      total_price: parseFloat(String(item.total_price || '0')) || (unit_price * quantity),
     };
   }).filter((item: SaleItemForTicket | null): item is SaleItemForTicket => item !== null); 
 
@@ -81,18 +81,18 @@ const parseSalesTicketFromDB = (dbTicket: any): SalesTicketDB => {
     id: String(dbTicket.id),
     name: String(dbTicket.name || 'Unnamed Ticket'),
     cart_items: parsedCartItems,
-    status: dbTicket.status || 'Active',
+    status: dbTicket.status || 'open',
     customer_id: dbTicket.customer_id || null,
     customer_name: dbTicket.customer_name || null,
     created_at: new Date(dbTicket.created_at || Date.now()).toISOString(),
-    last_updated_at: new Date(dbTicket.last_updated_at || Date.now()).toISOString(),
+    updated_at: new Date(dbTicket.updated_at || Date.now()).toISOString(),
   };
 };
 
 // GET handler to fetch all sales tickets
 export async function GET(request: NextRequest) {
   try {
-    const dbTickets = await query('SELECT id, name, cart_items, status, customer_id, customer_name, created_at, last_updated_at FROM SalesTickets ORDER BY last_updated_at DESC');
+    const dbTickets = await query('SELECT id, name, cart_items, status, customer_id, customer_name, created_at, updated_at FROM sales_tickets ORDER BY updated_at DESC');
     const tickets: SalesTicketDB[] = dbTickets.map(parseSalesTicketFromDB);
     return NextResponse.json(tickets);
   } catch (error) {
@@ -116,9 +116,9 @@ export async function POST(request: NextRequest) {
     const id = `T${Date.now()}${Math.random().toString(36).substring(2, 7)}`; 
 
     const sql = `
-      INSERT INTO SalesTickets (id, name, cart_items, status, customer_id, customer_name)
+      INSERT INTO sales_tickets (id, name, cart_items, status, customer_id, customer_name)
       VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING *
+      RETURNING id, name, cart_items, status, customer_id, customer_name, created_at, updated_at
     `;
     const params = [id, name, JSON.stringify(cart_items || []), status, customer_id || null, customer_name || null];
     

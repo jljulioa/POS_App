@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   const startDateParam = searchParams.get('startDate');
   const endDateParam = searchParams.get('endDate');
 
-  // Base SQL query, selecting from InventoryTransactions aliased as 'it'
+  // Base SQL query, selecting from inventory_transactions aliased as 'it'
   // and LEFT JOINing with Products aliased as 'p' to get p.cost
   let sql = `
     SELECT 
@@ -56,8 +56,8 @@ export async function GET(request: NextRequest) {
       it.notes, 
       it.transaction_date,
       p.cost as cost_price 
-    FROM InventoryTransactions it
-    LEFT JOIN Products p ON it.product_id = p.id
+    FROM inventory_transactions it
+    LEFT JOIN products p ON it.product_id = p.id
   `;
   const conditions: string[] = [];
   const queryParams: any[] = [];

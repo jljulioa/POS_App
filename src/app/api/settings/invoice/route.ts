@@ -28,7 +28,7 @@ const parseInvoiceSettingsFromDB = (dbSettings: any): InvoiceSettings | null => 
 export async function GET(request: NextRequest) {
   try {
     // Use lowercase column names as PostgreSQL stores unquoted identifiers in lowercase
-    const result = await query('SELECT id, companyname, nit, address, footermessage, updatedat FROM InvoiceSettings WHERE id = $1', [1]);
+    const result = await query('SELECT id, companyname, nit, address, footermessage, updatedat FROM invoice_settings WHERE id = $1', [1]);
     if (result.length === 0) {
       // This case should ideally not happen if you've inserted the default row via SQL
       const defaultSettings: InvoiceSettings = {
@@ -64,7 +64,7 @@ export async function PUT(request: NextRequest) {
     // Use lowercase column names for INSERT and UPDATE SET clauses
     // The trigger handles `updatedat`.
     const sql = `
-      INSERT INTO InvoiceSettings (id, companyname, nit, address, footermessage)
+      INSERT INTO invoice_settings (id, companyname, nit, address, footermessage)
       VALUES (1, $1, $2, $3, $4)
       ON CONFLICT (id) DO UPDATE SET
         companyname = EXCLUDED.companyname,

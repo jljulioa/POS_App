@@ -10,6 +10,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import type { Product as ProductType, Sale, Customer } from '@/lib/mockData';
 import type { SalesTicketDB, SaleItemForTicket } from '@/app/api/sales-tickets/route';
+import type { Product as ProductTypeDB } from '@/lib/mockData';
 import Image from 'next/image';
 import { Search, X, Plus, Minus, Save, ShoppingCart, CreditCard, DollarSign, PlusSquare, ListFilter, Loader2, AlertTriangle, Ticket, UserPlus, UserX, UserRound, Percent } from 'lucide-react';
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
@@ -30,7 +31,7 @@ import Link from 'next/link';
 import { useCurrency } from '@/contexts/CurrencyContext';
 
 // API fetch function for products
-const fetchProducts = async (): Promise<ProductType[]> => {
+const fetchProducts = async (): Promise<ProductTypeDB[]> => {
   const res = await fetch('/api/products');
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({ message: 'Network response was not ok and failed to parse error JSON.' }));
@@ -63,8 +64,8 @@ const createSaleAPI = async (saleData: Omit<Sale, 'id' | 'date'> ): Promise<Sale
   return response.json();
 };
 
-// API functions for SalesTickets
-const fetchSalesTickets = async (): Promise<SalesTicketDB[]> => {
+// API functions for sales_tickets
+const fetchsales_tickets = async (): Promise<SalesTicketDB[]> => {
   const res = await fetch('/api/sales-tickets');
   if (!res.ok) throw new Error('Failed to fetch sales tickets');
   return res.json();
@@ -117,11 +118,11 @@ export default function POSPage() {
   
   const [customerSearchTerm, setCustomerSearchTerm] = useState(''); 
 
-  const [editableUnitPrices, setEditableUnitPrices] = useState<Record<string, string>>({});
-  const [editableDiscountPercentages, setEditableDiscountPercentages] = useState<Record<string, string>>({});
+  const [editable_unit_prices, setEditable_unit_prices] = useState<Record<string, string>>({});
+  const [editable_discount_percentages, setEditable_discount_percentages] = useState<Record<string, string>>({});
 
 
-  const { data: products = [], isLoading: isLoadingProducts, error: productsError, isError: isProductsError } = useQuery<ProductType[], Error>({
+  const { data: products = [], isLoading: isLoadingProducts, error: productsError, isError: isProductsError } = useQuery<ProductTypeDB[], Error>({
     queryKey: ['products'],
     queryFn: fetchProducts,
   });
@@ -131,16 +132,16 @@ export default function POSPage() {
     queryFn: fetchCustomers,
   });
 
-  const { data: salesTickets = [], isLoading: isLoadingSalesTickets, refetch: refetchSalesTickets } = useQuery<SalesTicketDB[], Error>({
-    queryKey: ['salesTickets'],
-    queryFn: fetchSalesTickets,
+  const { data: sales_tickets = [], isLoading: isLoadingsales_tickets, refetch: refetchsales_tickets } = useQuery<SalesTicketDB[], Error>({
+    queryKey: ['sales_tickets'],
+    queryFn: fetchsales_tickets,
   });
   
   const createTicketMutation = useMutation<SalesTicketDB, Error, Pick<SalesTicketDB, 'name' | 'cart_items' | 'status' | 'customer_id' | 'customer_name'>>({
     mutationFn: createSalesTicketAPI,
     onSuccess: (newTicket) => {
-      queryClient.setQueryData(['salesTickets'], (oldData: SalesTicketDB[] = []) => [...oldData, newTicket] );
-      queryClient.invalidateQueries({ queryKey: ['salesTickets'] });
+      queryClient.setQueryData(['sales_tickets'], (oldData: SalesTicketDB[] = []) => [...oldData, newTicket] );
+      queryClient.invalidateQueries({ queryKey: ['sales_tickets'] });
       setActiveTicketId(newTicket.id);
       toast({ title: 'Ticket Created', description: `${newTicket.name} has been created.` });
     },
@@ -152,7 +153,7 @@ export default function POSPage() {
   const handleCreateNewTicket = useCallback((forceCreate: boolean = false) => {
     if (createTicketMutation.isPending && !forceCreate) return;
 
-    const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['salesTickets']) || [];
+    const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['sales_tickets']) || [];
     let nextTicketNumber = 1;
     if (currentTickets.length > 0) {
         const existingNumbers = currentTickets.map(t => {
@@ -166,7 +167,7 @@ export default function POSPage() {
     createTicketMutation.mutate({
       name: newTicketName,
       cart_items: [],
-      status: 'Active',
+      status: 'open',
       customer_id: null,
       customer_name: null,
     });
@@ -176,32 +177,32 @@ export default function POSPage() {
 
 
   useEffect(() => {
-    if (!isLoadingSalesTickets && salesTickets) {
-      if (salesTickets.length === 0) {
+    if (!isLoadingsales_tickets && sales_tickets) {
+      if (sales_tickets.length === 0) {
         if (!createTicketMutation.isPending && !activeTicketId) { 
             setTimeout(() => handleCreateNewTicket(true), 260); 
         }
-      } else if (!activeTicketId || !salesTickets.find(t => t.id === activeTicketId)) {
-        const sortedTickets = [...salesTickets].sort((a, b) => new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime());
+      } else if (!activeTicketId || !sales_tickets.find(t => t.id === activeTicketId)) {
+        const sortedTickets = [...sales_tickets].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
         if (sortedTickets.length > 0) {
             setActiveTicketId(sortedTickets[0].id);
         }
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [salesTickets, isLoadingSalesTickets, activeTicketId, createTicketMutation.isPending]); 
+  }, [sales_tickets, isLoadingsales_tickets, activeTicketId, createTicketMutation.isPending]); 
 
 
   const updateTicketMutation = useMutation<SalesTicketDB, Error, { ticketId: string; data: Partial<Pick<SalesTicketDB, 'name' | 'cart_items' | 'status' | 'customer_id' | 'customer_name'>> }>({
     mutationFn: updateSalesTicketAPI,
     onSuccess: (updatedTicket) => {
-      queryClient.setQueryData(['salesTickets'], (oldData: SalesTicketDB[] | undefined) =>
+      queryClient.setQueryData(['sales_tickets'], (oldData: SalesTicketDB[] | undefined) =>
         oldData ? oldData.map(t => t.id === updatedTicket.id ? updatedTicket : t) : []
       );
     },
     onError: (error) => {
       toast({ variant: 'destructive', title: 'Failed to Update Sales Ticket', description: error.message });
-      refetchSalesTickets(); 
+      refetchsales_tickets(); 
     },
   });
 
@@ -212,14 +213,14 @@ export default function POSPage() {
        if (finalizedTicketIdRef.current === deletedTicketId) {
            finalizedTicketIdRef.current = null;
       }
-      queryClient.setQueryData(['salesTickets'], (oldData: SalesTicketDB[] | undefined) =>
+      queryClient.setQueryData(['sales_tickets'], (oldData: SalesTicketDB[] | undefined) =>
         oldData ? oldData.filter(t => t.id !== deletedTicketId) : []
       );
-      queryClient.invalidateQueries({ queryKey: ['salesTickets'] }).then(() => {
-        const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['salesTickets']) || [];
+      queryClient.invalidateQueries({ queryKey: ['sales_tickets'] }).then(() => {
+        const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['sales_tickets']) || [];
         if (activeTicketId === deletedTicketId) { 
             if (currentTickets.length > 0) {
-                const sortedTickets = [...currentTickets].sort((a, b) => new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime());
+                const sortedTickets = [...currentTickets].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
                  setTimeout(() => setActiveTicketId(sortedTickets[0].id), 270); 
             } else {
                 setTimeout(() => handleCreateNewTicket(true), 280); 
@@ -255,27 +256,27 @@ export default function POSPage() {
     const termLower = customerSearchTerm.toLowerCase();
     return customers.filter(customer =>
       customer.name.toLowerCase().includes(termLower) ||
-      (customer.identificationNumber && customer.identificationNumber.toLowerCase().includes(termLower))
+      (customer.identification_number && customer.identification_number.toLowerCase().includes(termLower))
     ).slice(0, 10);
   }, [customerSearchTerm, customers, isLoadingCustomers, isCustomersError]);
 
   const activeTicket = useMemo(() => {
-    return salesTickets?.find(ticket => ticket.id === activeTicketId);
-  }, [salesTickets, activeTicketId]);
+    return sales_tickets?.find(ticket => ticket.id === activeTicketId);
+  }, [sales_tickets, activeTicketId]);
 
   useEffect(() => {
     if (activeTicket?.cart_items) {
       const newEditablePrices: Record<string, string> = {};
       const newEditableDiscounts: Record<string, string> = {};
       activeTicket.cart_items.forEach(item => {
-        newEditablePrices[item.productId] = item.unitPrice.toString();
-        newEditableDiscounts[item.productId] = item.discountPercentage.toString();
+        newEditablePrices[item.product_id] = item.unit_price.toString();
+        newEditableDiscounts[item.product_id] = item.discount_percentage.toString();
       });
-      setEditableUnitPrices(newEditablePrices);
-      setEditableDiscountPercentages(newEditableDiscounts);
+      setEditable_unit_prices(newEditablePrices);
+      setEditable_discount_percentages(newEditableDiscounts);
     } else {
-      setEditableUnitPrices({});
-      setEditableDiscountPercentages({});
+      setEditable_unit_prices({});
+      setEditable_discount_percentages({});
     }
   }, [activeTicket?.cart_items]);
 
@@ -301,7 +302,7 @@ export default function POSPage() {
   };
 
 
-  const addToCart = useCallback((productToAdd: ProductType) => {
+  const addToCart = useCallback((productToAdd: ProductTypeDB) => {
     if (!activeTicket) return;
     const productInCatalog = products.find(p => p.id === productToAdd.id);
     if (!productInCatalog) {
@@ -309,8 +310,8 @@ export default function POSPage() {
         return;
     }
     
-    const itemCostPrice = Number(productInCatalog.cost);
-    if (typeof itemCostPrice !== 'number' || isNaN(itemCostPrice)) {
+    const itemcost_price = Number(productInCatalog.cost);
+    if (typeof itemcost_price !== 'number' || isNaN(itemcost_price)) {
         toast({
         variant: "destructive",
         title: "Product Data Error",
@@ -324,197 +325,197 @@ export default function POSPage() {
       return;
     }
 
-    const existingItem = activeTicket.cart_items.find(item => item.productId === productInCatalog.id);
-    let newCartItemsClient: SaleItemForTicket[];
+    const existingItem = activeTicket.cart_items.find(item => item.product_id === productInCatalog.id);
+    let newcart_itemsClient: SaleItemForTicket[];
 
     if (existingItem) {
       if (existingItem.quantity < productInCatalog.stock) {
-        newCartItemsClient = activeTicket.cart_items.map(item =>
-          item.productId === productInCatalog.id ? { 
+        newcart_itemsClient = activeTicket.cart_items.map(item =>
+          item.product_id === productInCatalog.id ? { 
             ...item, 
             quantity: item.quantity + 1, 
-            totalPrice: parseFloat(((item.quantity + 1) * item.unitPrice).toFixed(2))
+            total_price: parseFloat(((item.quantity + 1) * item.unit_price).toFixed(2))
           } : item
         );
       } else {
         toast({ variant: "destructive", title: "Stock Limit Reached", description: `Cannot add more ${productInCatalog.name}. Stock available: ${productInCatalog.stock}.` });
-        newCartItemsClient = activeTicket.cart_items; 
+        newcart_itemsClient = activeTicket.cart_items; 
       }
     } else {
-      newCartItemsClient = [...activeTicket.cart_items, {
-        productId: productInCatalog.id,
-        productName: productInCatalog.name,
+      newcart_itemsClient = [...activeTicket.cart_items, {
+        product_id: productInCatalog.id,
+        product_name: productInCatalog.name,
         quantity: 1,
-        originalUnitPrice: Number(productInCatalog.price) || 0,
-        unitPrice: Number(productInCatalog.price) || 0,
-        costPrice: itemCostPrice, 
-        discountPercentage: 0,
-        totalPrice: Number(productInCatalog.price) || 0,
+        original_unit_price: Number(productInCatalog.price) || 0,
+        unit_price: Number(productInCatalog.price) || 0,
+        cost_price: itemcost_price, 
+        discount_percentage: 0,
+        total_price: Number(productInCatalog.price) || 0,
       }];
     }
     
-    const cartItemsForAPI = newCartItemsClient.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
+    const cart_itemsForAPI = newcart_itemsClient.map(item => ({
+        product_id: item.product_id,
+        product_name: item.product_name,
         quantity: item.quantity,
-        originalUnitPrice: Number(item.originalUnitPrice) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
-        costPrice: Number(item.costPrice) || 0,
-        discountPercentage: Number(item.discountPercentage) || 0,
-        totalPrice: Number(item.totalPrice) || 0,
+        original_unit_price: Number(item.original_unit_price) || 0,
+        unit_price: Number(item.unit_price) || 0,
+        cost_price: Number(item.cost_price) || 0,
+        discount_percentage: Number(item.discount_percentage) || 0,
+        total_price: Number(item.total_price) || 0,
     }));
-    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cartItemsForAPI } });
+    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cart_itemsForAPI } });
     setSearchTerm('');
   }, [activeTicket, products, toast, updateTicketMutation]);
 
-  const updateQuantity = useCallback((productId: string, newQuantity: number) => {
+  const updateQuantity = useCallback((product_id: string, newQuantity: number) => {
     if (!activeTicket) return;
-    const productInCatalog = products.find(p => p.id === productId);
+    const productInCatalog = products.find(p => p.id === product_id);
     if (!productInCatalog) {
         toast({ variant: "destructive", title: "Product Not Found", description: "This product is no longer available." });
         return;
     }
 
-    let newCartItemsClient: SaleItemForTicket[];
+    let newcart_itemsClient: SaleItemForTicket[];
     if (newQuantity <= 0) {
-      newCartItemsClient = activeTicket.cart_items.filter(item => item.productId !== productId);
+      newcart_itemsClient = activeTicket.cart_items.filter(item => item.product_id !== product_id);
     } else if (newQuantity > productInCatalog.stock) {
       toast({ variant: "destructive", title: "Stock Limit Exceeded", description: `Only ${productInCatalog.stock} units of ${productInCatalog.name} available.`});
-      newCartItemsClient = activeTicket.cart_items.map(item =>
-        item.productId === productId ? { ...item, quantity: productInCatalog.stock, totalPrice: parseFloat((productInCatalog.stock * item.unitPrice).toFixed(2)) } : item
+      newcart_itemsClient = activeTicket.cart_items.map(item =>
+        item.product_id === product_id ? { ...item, quantity: productInCatalog.stock, total_price: parseFloat((productInCatalog.stock * item.unit_price).toFixed(2)) } : item
       );
     } else {
-      newCartItemsClient = activeTicket.cart_items.map(item =>
-        item.productId === productId ? { ...item, quantity: newQuantity, totalPrice: parseFloat((newQuantity * item.unitPrice).toFixed(2)) } : item
+      newcart_itemsClient = activeTicket.cart_items.map(item =>
+        item.product_id === product_id ? { ...item, quantity: newQuantity, total_price: parseFloat((newQuantity * item.unit_price).toFixed(2)) } : item
       );
     }
-    const cartItemsForAPI = newCartItemsClient.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
+    const cart_itemsForAPI = newcart_itemsClient.map(item => ({
+        product_id: item.product_id,
+        product_name: item.product_name,
         quantity: item.quantity,
-        originalUnitPrice: Number(item.originalUnitPrice) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
-        costPrice: Number(item.costPrice) || 0,
-        discountPercentage: Number(item.discountPercentage) || 0,
-        totalPrice: Number(item.totalPrice) || 0,
+        original_unit_price: Number(item.original_unit_price) || 0,
+        unit_price: Number(item.unit_price) || 0,
+        cost_price: Number(item.cost_price) || 0,
+        discount_percentage: Number(item.discount_percentage) || 0,
+        total_price: Number(item.total_price) || 0,
     }));
-    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cartItemsForAPI } });
+    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cart_itemsForAPI } });
   }, [activeTicket, products, toast, updateTicketMutation]);
 
-  const handleDiscountChange = useCallback((productId: string, discountStr: string) => {
+  const handleDiscountChange = useCallback((product_id: string, discountStr: string) => {
     if (!activeTicket) return;
     
-    const currentItem = activeTicket.cart_items.find(item => item.productId === productId);
+    const currentItem = activeTicket.cart_items.find(item => item.product_id === product_id);
     if (!currentItem) return;
 
-    let newDisc = currentItem.discountPercentage; 
-    let newUnitPrice = currentItem.unitPrice;
+    let newDisc = currentItem.discount_percentage; 
+    let new_unit_price = currentItem.unit_price; // Changed variable name
 
     if (discountStr === "") {
         newDisc = 0;
-        newUnitPrice = parseFloat(currentItem.originalUnitPrice.toFixed(2));
+        new_unit_price = parseFloat(currentItem.original_unit_price.toFixed(2));
     } else {
         const parsedDiscount = parseFloat(discountStr);
         if (!isNaN(parsedDiscount) && parsedDiscount >= 0 && parsedDiscount <= 100) {
             newDisc = parsedDiscount;
-            newUnitPrice = parseFloat((currentItem.originalUnitPrice * (1 - (newDisc / 100))).toFixed(2));
+            new_unit_price = parseFloat((currentItem.original_unit_price * (1 - (newDisc / 100))).toFixed(2));
         } else if (!isNaN(parsedDiscount)) {
             newDisc = Math.max(0, Math.min(100, parsedDiscount));
-            newUnitPrice = parseFloat((currentItem.originalUnitPrice * (1 - (newDisc / 100))).toFixed(2));
+            new_unit_price = parseFloat((currentItem.original_unit_price * (1 - (newDisc / 100))).toFixed(2));
         }
     }
 
-    const newCartItemsClient = activeTicket.cart_items.map(item => 
-      item.productId === productId ? {
+    const newcart_itemsClient = activeTicket.cart_items.map(item => 
+      item.product_id === product_id ? {
         ...item,
-        discountPercentage: newDisc,
-        unitPrice: newUnitPrice,
-        totalPrice: parseFloat((newUnitPrice * item.quantity).toFixed(2)),
+        discount_percentage: newDisc,
+        unit_price: new_unit_price, // Changed variable name
+        total_price: parseFloat((new_unit_price * item.quantity).toFixed(2)), // Changed variable name
       } : item
     );
-    const cartItemsForAPI = newCartItemsClient.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
+    const cart_itemsForAPI = newcart_itemsClient.map(item => ({
+        product_id: item.product_id,
+        product_name: item.product_name,
         quantity: item.quantity,
-        originalUnitPrice: Number(item.originalUnitPrice) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
-        costPrice: Number(item.costPrice) || 0,
-        discountPercentage: Number(item.discountPercentage) || 0,
-        totalPrice: Number(item.totalPrice) || 0,
+        original_unit_price: Number(item.original_unit_price) || 0,
+        unit_price: Number(item.unit_price) || 0,
+        cost_price: Number(item.cost_price) || 0,
+        discount_percentage: Number(item.discount_percentage) || 0,
+        total_price: Number(item.total_price) || 0,
     }));
-    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cartItemsForAPI } });
+    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cart_itemsForAPI } });
   }, [activeTicket, updateTicketMutation]);
 
-  const handleUnitPriceChange = useCallback((productId: string, newPriceStr: string) => {
+  const handleunit_priceChange = useCallback((product_id: string, newPriceStr: string) => {
     if (!activeTicket) return;
     
-    const currentItem = activeTicket.cart_items.find(item => item.productId === productId);
+    const currentItem = activeTicket.cart_items.find(item => item.product_id === product_id);
     if (!currentItem) return;
 
-    let newUnitPriceValue = currentItem.unitPrice;
-    let newDiscountPercentage = currentItem.discountPercentage;
+    let new_unit_price_value = currentItem.unit_price; // Changed variable name
+    let new_discount_percentage = currentItem.discount_percentage; // Changed variable name
 
     if (newPriceStr === "") {
-        newUnitPriceValue = currentItem.originalUnitPrice;
-        newDiscountPercentage = 0;
+        new_unit_price_value = currentItem.original_unit_price;
+        new_discount_percentage = 0;
     } else {
         const parsedPrice = parseFloat(newPriceStr);
         if (!isNaN(parsedPrice) && parsedPrice >= 0) {
-            newUnitPriceValue = parsedPrice;
-            if (currentItem.originalUnitPrice > 0) {
-                newDiscountPercentage = parseFloat(
-                  (((currentItem.originalUnitPrice - newUnitPriceValue) / currentItem.originalUnitPrice) * 100).toFixed(2)
+            new_unit_price_value = parsedPrice;
+            if (currentItem.original_unit_price > 0) {
+                new_discount_percentage = parseFloat(
+                  (((currentItem.original_unit_price - new_unit_price_value) / currentItem.original_unit_price) * 100).toFixed(2)
                 );
             } else {
-                newDiscountPercentage = 0; 
+                new_discount_percentage = 0; 
             }
         }
     }
     
-    const newCartItemsClient = activeTicket.cart_items.map(item => {
-      if (item.productId === productId) {
+    const newcart_itemsClient = activeTicket.cart_items.map(item => {
+      if (item.product_id === product_id) {
         return {
           ...item,
-          unitPrice: newUnitPriceValue,
-          discountPercentage: newDiscountPercentage,
-          totalPrice: parseFloat((newUnitPriceValue * item.quantity).toFixed(2)),
+          unit_price: new_unit_price_value,
+          discount_percentage: new_discount_percentage,
+          total_price: parseFloat((new_unit_price_value * item.quantity).toFixed(2)),
         };
       }
       return item;
     });
-    const cartItemsForAPI = newCartItemsClient.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
+    const cart_itemsForAPI = newcart_itemsClient.map(item => ({
+        product_id: item.product_id,
+        product_name: item.product_name,
         quantity: item.quantity,
-        originalUnitPrice: Number(item.originalUnitPrice) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
-        costPrice: Number(item.costPrice) || 0,
-        discountPercentage: Number(item.discountPercentage) || 0,
-        totalPrice: Number(item.totalPrice) || 0,
+        original_unit_price: Number(item.original_unit_price) || 0,
+        unit_price: Number(item.unit_price) || 0,
+        cost_price: Number(item.cost_price) || 0,
+        discount_percentage: Number(item.discount_percentage) || 0,
+        total_price: Number(item.total_price) || 0,
     }));
-    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cartItemsForAPI } });
+    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cart_itemsForAPI } });
   }, [activeTicket, updateTicketMutation]);
 
 
-  const removeFromCart = (productId: string) => {
+  const removeFromCart = (product_id: string) => {
     if (!activeTicket) return;
-    const newCartItemsClient = activeTicket.cart_items.filter(item => item.productId !== productId);
-     const cartItemsForAPI = newCartItemsClient.map(item => ({
-        productId: item.productId,
-        productName: item.productName,
+    const newcart_itemsClient = activeTicket.cart_items.filter(item => item.product_id !== product_id);
+     const cart_itemsForAPI = newcart_itemsClient.map(item => ({
+        product_id: item.product_id,
+        product_name: item.product_name,
         quantity: item.quantity,
-        originalUnitPrice: Number(item.originalUnitPrice) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
-        costPrice: Number(item.costPrice) || 0,
-        discountPercentage: Number(item.discountPercentage) || 0,
-        totalPrice: Number(item.totalPrice) || 0,
+        original_unit_price: Number(item.original_unit_price) || 0,
+        unit_price: Number(item.unit_price) || 0,
+        cost_price: Number(item.cost_price) || 0,
+        discount_percentage: Number(item.discount_percentage) || 0,
+        total_price: Number(item.total_price) || 0,
     }));
-    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cartItemsForAPI } });
+    updateTicketMutation.mutate({ ticketId: activeTicket.id, data: { cart_items: cart_itemsForAPI } });
   };
 
-  const cartTotalAmount = useMemo(() => {
+  const cart_total_amount = useMemo(() => {
     if (!activeTicket) return 0;
-    return activeTicket.cart_items.reduce((sum, item) => sum + item.totalPrice, 0);
+    return activeTicket.cart_items.reduce((sum, item) => sum + item.total_price, 0);
   }, [activeTicket]);
 
 
@@ -525,7 +526,7 @@ export default function POSPage() {
   };
 
   const handleCloseTicket = (ticketId: string) => {
-    const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['salesTickets']) || [];
+    const currentTickets = queryClient.getQueryData<SalesTicketDB[]>(['sales_tickets']) || [];
     if(currentTickets.length <= 1){
       toast({ variant: 'destructive', title: 'Cannot Close Last Ticket', description: "You must have at least one active ticket. Process the sale or create a new ticket first." });
       return;
@@ -543,7 +544,7 @@ export default function POSPage() {
     onSuccess: (completedSale) => {
         toast({
             title: "Sale Processed Successfully",
-            description: `Sale ID: ${completedSale.id} completed. Total: ${formatCurrency(completedSale.totalAmount)}.`,
+            description: `Sale ID: ${completedSale.id} completed. Total: ${formatCurrency(completedSale.total_amount)}.`,
         });
         queryClient.invalidateQueries({ queryKey: ['products'] });
         queryClient.invalidateQueries({ queryKey: ['sales'] }); 
@@ -566,48 +567,48 @@ export default function POSPage() {
   });
   
 
-  const handleProcessSale = (paymentMethod: 'Cash' | 'Card' | 'Transfer' | 'Combined') => {
+  const handleProcessSale = (payment_method: 'cash' | 'credit_card' | 'debit_card' | 'other' | 'transfer') => {
     if (!activeTicket || activeTicket.cart_items.length === 0) {
       toast({ variant: "destructive", title: "Empty Cart", description: "Please add items to the cart before processing." });
       return;
     }
     finalizedTicketIdRef.current = activeTicket.id; 
 
-    const currentCashierName = appUser?.full_name || supabaseUser?.email || 'System';
+    const currentCashierId = appUser?.id || supabaseUser?.email || 'System';
 
     const saleData = {
       items: activeTicket.cart_items.map(item => ({ 
-          productId: item.productId,
-          productName: item.productName,
+          product_id: item.product_id,
+          product_name: item.product_name,
           quantity: item.quantity,
-          unitPrice: Number(item.unitPrice) || 0, 
-          costPrice: Number(item.costPrice) || 0, 
-          totalPrice: Number(item.totalPrice) || 0, 
+          unit_price: Number(item.unit_price) || 0, 
+          cost_price: Number(item.cost_price) || 0, 
+          total_price: Number(item.total_price) || 0, 
       })),
-      totalAmount: cartTotalAmount,
-      customerId: activeTicket.customer_id || null, 
-      customerName: activeTicket.customer_name || null,
-      paymentMethod: paymentMethod,
-      cashierId: currentCashierName, 
+      total_amount: cart_total_amount,
+      customer_id: activeTicket.customer_id || null, 
+      customer_name: activeTicket.customer_name || null,
+      payment_method: payment_method,
+      cashier_id: Number(currentCashierId),
     };
     saleApiMutation.mutate(saleData);
   };
   
   const getTicketBadgeVariant = (status: SalesTicketDB['status']): "default" | "outline" | "secondary" | "destructive" | null | undefined => {
     switch(status) {
-      case 'Active': return 'default';
-      case 'On Hold': return 'secondary';
-      case 'Pending Payment': return 'outline';
+      case 'open': return 'default';
+      case 'closed': return 'secondary';
+      case 'canceled': return 'outline';
       default: return 'default';
     }
   };
 
   const isProcessingAnyTicketAction = createTicketMutation.isPending || updateTicketMutation.isPending || deleteTicketMutation.isPending;
   const isProcessingSale = saleApiMutation.isPending;
-  const isCurrentlyLoadingData = isLoadingSalesTickets || isLoadingProducts || isLoadingCustomers;
+  const isCurrentlyLoadingData = isLoadingsales_tickets || isLoadingProducts || isLoadingCustomers;
 
 
-  if (isCurrentlyLoadingData && (!salesTickets || salesTickets.length === 0) && !createTicketMutation.isPending && !activeTicketId ) {
+  if (isCurrentlyLoadingData && (!sales_tickets || sales_tickets.length === 0) && !createTicketMutation.isPending && !activeTicketId ) {
     return (
       <AppLayout>
         <div className="flex justify-center items-center h-[calc(100vh-8rem)]">
@@ -628,7 +629,7 @@ export default function POSPage() {
           </div>
           <ScrollArea className="w-full whitespace-nowrap sm:flex-grow">
             <div className="flex space-x-3 pb-2">
-              {salesTickets && salesTickets.sort((a,b) => new Date(b.last_updated_at).getTime() - new Date(a.last_updated_at).getTime()).map(ticket => (
+              {sales_tickets && sales_tickets.sort((a,b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()).map(ticket => (
                 <div
                   key={ticket.id}
                   className={cn(
@@ -674,18 +675,18 @@ export default function POSPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>{ticket.name} Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'Active')} disabled={ticket.status === 'Active' || isProcessingAnyTicketAction || isProcessingSale}>Mark Active</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'On Hold')} disabled={ticket.status === 'On Hold' || isProcessingAnyTicketAction || isProcessingSale}>Mark On Hold</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'Pending Payment')} disabled={ticket.status === 'Pending Payment' || isProcessingAnyTicketAction || isProcessingSale}>Mark Pending Payment</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'open')} disabled={ticket.status === 'open' || isProcessingAnyTicketAction || isProcessingSale}>Mark Active</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'canceled')} disabled={ticket.status === 'closed' || isProcessingAnyTicketAction || isProcessingSale}>Mark closed</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleUpdateTicketStatus(ticket.id, 'canceled')} disabled={ticket.status === 'canceled' || isProcessingAnyTicketAction || isProcessingSale}>Mark canceled</DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleCloseTicket(ticket.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10" disabled={isProcessingAnyTicketAction || isProcessingSale || (salesTickets && salesTickets.length <= 1) }>
+                      <DropdownMenuItem onClick={() => handleCloseTicket(ticket.id)} className="text-destructive focus:text-destructive focus:bg-destructive/10" disabled={isProcessingAnyTicketAction || isProcessingSale || (sales_tickets && sales_tickets.length <= 1) }>
                         Close Ticket
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
               ))}
-              {salesTickets && salesTickets.length === 0 && !isLoadingSalesTickets && !createTicketMutation.isPending && (
+              {sales_tickets && sales_tickets.length === 0 && !isLoadingsales_tickets && !createTicketMutation.isPending && (
                 <p className="text-sm text-muted-foreground p-2">No active tickets. Click "New Ticket" to start.</p>
               )}
             </div>
@@ -733,7 +734,7 @@ export default function POSPage() {
                     {productSearchResults.map(product => (
                       <li key={product.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-2 sm:p-3 rounded-md border bg-card hover:bg-muted transition-colors">
                         <div className="flex items-center gap-2 sm:gap-3 flex-grow mb-2 sm:mb-0">
-                          <Image src={product.imageUrl || `https://placehold.co/40x40.png?text=${product.name.substring(0,2)}`} alt={product.name} width={40} height={40} className="rounded-sm object-cover" data-ai-hint={product.dataAiHint || "motorcycle part"}/>
+                          <Image src={product.image_url || `https://placehold.co/40x40.png?text=${product.name.substring(0,2)}`} alt={product.name} width={40} height={40} className="rounded-sm object-cover" data-ai-hint={product.data_ai_hint || "motorcycle part"}/>
                           <div className="flex-grow">
                             <p className="font-medium text-xs sm:text-sm line-clamp-1">{product.name}</p>
                             <p className="text-xs text-muted-foreground">Stock: {product.stock} | Price: {formatCurrency(product.price)}</p>
@@ -766,8 +767,8 @@ export default function POSPage() {
                       variant={activeTicketId === activeTicket.id ? 'outline' : getTicketBadgeVariant(activeTicket.status)}
                       className={cn(
                           "capitalize text-xs ml-2",
-                          activeTicketId === activeTicket.id && activeTicket.status === 'Active' && "border-primary text-primary bg-primary/10",
-                          activeTicketId === activeTicket.id && activeTicket.status !== 'Active' && "border-primary-foreground/70 text-primary-foreground bg-primary-foreground/10 hover:bg-primary-foreground/20"
+                          activeTicketId === activeTicket.id && activeTicket.status === 'open' && "border-primary text-primary bg-primary/10",
+                          activeTicketId === activeTicket.id && activeTicket.status !== 'open' && "border-primary-foreground/70 text-primary-foreground bg-primary-foreground/10 hover:bg-primary-foreground/20"
                       )}
                     >
                       {activeTicket.status}
@@ -800,7 +801,7 @@ export default function POSPage() {
                         <ScrollArea className="max-h-40">
                           {customerSearchResults.map(cust => (
                             <DropdownMenuItem key={cust.id} onSelect={() => handleSelectCustomer(cust)}>
-                              {cust.name} <span className="text-xs text-muted-foreground ml-1">({cust.identificationNumber || cust.id})</span>
+                              {cust.name} <span className="text-xs text-muted-foreground ml-1">({cust.identification_number || cust.id})</span>
                             </DropdownMenuItem>
                           ))}
                         </ScrollArea>
@@ -838,50 +839,50 @@ export default function POSPage() {
                     </TableHeader>
                     <TableBody>
                       {activeTicket.cart_items.map(item => (
-                        <TableRow key={item.productId}>
+                        <TableRow key={item.product_id}>
                           <TableCell className="font-medium text-xs sm:text-sm">
-                            <p className="line-clamp-1">{item.productName}</p>
+                            <p className="line-clamp-1">{item.product_name}</p>
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
                                 type="text"
-                                value={editableDiscountPercentages[item.productId] ?? ''}
-                                onChange={(e) => setEditableDiscountPercentages(prev => ({ ...prev, [item.productId]: e.target.value }))}
-                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleDiscountChange(item.productId, e.currentTarget.value); }}}
-                                onBlur={(e) => handleDiscountChange(item.productId, e.target.value)}
+                                value={editable_discount_percentages[item.product_id] ?? ''}
+                                onChange={(e) => setEditable_discount_percentages(prev => ({ ...prev, [item.product_id]: e.target.value }))}
+                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleDiscountChange(item.product_id, e.currentTarget.value); }}}
+                                onBlur={(e) => handleDiscountChange(item.product_id, e.target.value)}
                                 className="h-7 w-16 text-center px-1 text-xs sm:text-sm"
                                 disabled={isProcessingAnyTicketAction || isProcessingSale}
-                                placeholder={item.discountPercentage.toString()}
+                                placeholder={item.discount_percentage.toString()}
                             />
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
                                 type="text"
-                                value={editableUnitPrices[item.productId] ?? ''}
-                                onChange={(e) => setEditableUnitPrices(prev => ({ ...prev, [item.productId]: e.target.value }))}
-                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleUnitPriceChange(item.productId, e.currentTarget.value); }}}
-                                onBlur={(e) => handleUnitPriceChange(item.productId, e.target.value)}
+                                value={editable_unit_prices[item.product_id] ?? ''}
+                                onChange={(e) => setEditable_unit_prices(prev => ({ ...prev, [item.product_id]: e.target.value }))}
+                                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleunit_priceChange(item.product_id, e.currentTarget.value); }}}
+                                onBlur={(e) => handleunit_priceChange(item.product_id, e.target.value)}
                                 className="h-7 w-20 text-center px-1 text-xs sm:text-sm"
                                 disabled={isProcessingAnyTicketAction || isProcessingSale}
-                                placeholder={Number(item.unitPrice).toFixed(2)}
+                                placeholder={Number(item.unit_price).toFixed(2)}
                             />
                           </TableCell>
                           <TableCell className="text-center">
                             <div className="flex items-center justify-center gap-1">
-                              <Button variant="outline" size="icon" className="h-6 w-6 sm:h-7 sm:w-7" onClick={() => updateQuantity(item.productId, item.quantity - 1)} disabled={isProcessingAnyTicketAction || isProcessingSale}><Minus className="h-3 w-3"/></Button>
+                              <Button variant="outline" size="icon" className="h-6 w-6 sm:h-7 sm:w-7" onClick={() => updateQuantity(item.product_id, item.quantity - 1)} disabled={isProcessingAnyTicketAction || isProcessingSale}><Minus className="h-3 w-3"/></Button>
                               <Input type="number" value={item.quantity}
                                 onChange={(e) => {
                                   const val = parseInt(e.target.value);
-                                  if (!isNaN(val)) updateQuantity(item.productId, val);
+                                  if (!isNaN(val)) updateQuantity(item.product_id, val);
                                 }}
                                 className="h-6 w-10 sm:h-7 sm:w-12 text-center px-1 text-xs sm:text-sm"
                                 disabled={isProcessingAnyTicketAction || isProcessingSale}/>
-                              <Button variant="outline" size="icon" className="h-6 w-6 sm:h-7 sm:w-7" onClick={() => updateQuantity(item.productId, item.quantity + 1)} disabled={isProcessingAnyTicketAction || isProcessingSale}><Plus className="h-3 w-3"/></Button>
+                              <Button variant="outline" size="icon" className="h-6 w-6 sm:h-7 sm:w-7" onClick={() => updateQuantity(item.product_id, item.quantity + 1)} disabled={isProcessingAnyTicketAction || isProcessingSale}><Plus className="h-3 w-3"/></Button>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right font-semibold text-xs sm:text-sm">{formatCurrency(item.totalPrice)}</TableCell>
+                          <TableCell className="text-right font-semibold text-xs sm:text-sm">{formatCurrency(item.total_price)}</TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 text-destructive hover:text-destructive" onClick={() => removeFromCart(item.productId)} disabled={isProcessingAnyTicketAction || isProcessingSale}><X className="h-3 w-3 sm:h-4 sm:w-4"/></Button>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 sm:h-7 sm:w-7 text-destructive hover:text-destructive" onClick={() => removeFromCart(item.product_id)} disabled={isProcessingAnyTicketAction || isProcessingSale}><X className="h-3 w-3 sm:h-4 sm:w-4"/></Button>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -896,33 +897,33 @@ export default function POSPage() {
             <CardFooter className="flex flex-col gap-2 sm:gap-3 pt-3 sm:pt-4 p-3 sm:p-6">
               <div className="flex justify-between items-center w-full text-lg sm:text-xl font-bold">
                 <span>Total:</span>
-                <span>{formatCurrency(cartTotalAmount)}</span>
+                <span>{formatCurrency(cart_total_amount)}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 w-full">
                  <Button
                     size="lg"
                     variant="outline"
                     className="text-xs sm:text-base py-3 sm:py-6"
-                    onClick={() => activeTicket && handleUpdateTicketStatus(activeTicket.id, 'On Hold')}
-                    disabled={!activeTicket || activeTicket.status === 'On Hold' || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }
+                    onClick={() => activeTicket && handleUpdateTicketStatus(activeTicket.id, 'canceled')}
+                    disabled={!activeTicket || activeTicket.status === 'canceled' || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }
                   >
                   <Save className="mr-2 h-4 w-4 sm:h-5 sm:w-5" /> Hold Ticket
                 </Button>
-                <Button size="lg" className="bg-green-600 hover:bg-green-700 text-xs sm:text-base py-3 sm:py-6 col-span-1 sm:col-span-1" onClick={() => handleProcessSale('Cash')}  disabled={!activeTicket || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }>
-                  {isProcessingSale && saleApiMutation.variables?.paymentMethod === 'Cash' ? <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <DollarSign className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />}
-                  {isProcessingSale && saleApiMutation.variables?.paymentMethod === 'Cash' ? 'Processing...' : 'Cash'}
+                <Button size="lg" className="bg-green-600 hover:bg-green-700 text-xs sm:text-base py-3 sm:py-6 col-span-1 sm:col-span-1" onClick={() => handleProcessSale('cash')}  disabled={!activeTicket || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }>
+                  {isProcessingSale && saleApiMutation.variables?.payment_method === 'cash' ? <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <DollarSign className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />}
+                  {isProcessingSale && saleApiMutation.variables?.payment_method === 'cash' ? 'Processing...' : 'Pagar'}
                 </Button>
-                <Button size="lg" className="text-xs sm:text-base py-3 sm:py-6 col-span-1 sm:col-span-1" onClick={() => handleProcessSale('Card')}  disabled={!activeTicket || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }>
-                  {isProcessingSale && saleApiMutation.variables?.paymentMethod === 'Card' ? <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <CreditCard className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />}
-                  {isProcessingSale && saleApiMutation.variables?.paymentMethod === 'Card' ? 'Processing...' : 'Card'}
-                </Button>
+{/*                 <Button size="lg" className="text-xs sm:text-base py-3 sm:py-6 col-span-1 sm:col-span-1" onClick={() => handleProcessSale('Card')}  disabled={!activeTicket || activeTicket.cart_items.length === 0 || isProcessingAnyTicketAction || isProcessingSale }>
+                  {isProcessingSale && saleApiMutation.variables?.payment_method === 'Card' ? <Loader2 className="mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" /> : <CreditCard className="mr-2 h-4 w-4 sm:h-5 sm:w-5" />}
+                  {isProcessingSale && saleApiMutation.variables?.payment_method === 'Card' ? 'Processing...' : 'Card'}
+                </Button> */}
               </div>
             </CardFooter>
           </Card>
         </div>
       ) : (
         <div className="flex items-center justify-center h-[calc(100vh-4rem-3rem-10rem)]"> 
-          {isLoadingSalesTickets || createTicketMutation.isPending ? (
+          {isLoadingsales_tickets || createTicketMutation.isPending ? (
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
           ) : (
             <p className="text-lg sm:text-xl text-muted-foreground">No active ticket selected. Please create or select a ticket.</p>

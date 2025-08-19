@@ -36,7 +36,7 @@ const parsePurchaseInvoiceFromDB = (dbInvoice: any): PurchaseInvoice => {
 // GET handler to fetch all purchase invoices
 export async function GET(request: NextRequest) {
   try {
-    const dbInvoices = await query('SELECT id, invoicenumber, invoicedate, suppliername, totalamount, paymentterms, processed, payment_status, balance_due, createdat, updatedat FROM PurchaseInvoices ORDER BY invoiceDate DESC');
+    const dbInvoices = await query('SELECT id, invoicenumber, invoicedate, suppliername, totalamount, paymentterms, processed, payment_status, balance_due, createdat, updatedat FROM purchase_invoices ORDER BY invoiceDate DESC');
     const invoices: PurchaseInvoice[] = dbInvoices.map(parsePurchaseInvoiceFromDB);
     return NextResponse.json(invoices);
   } catch (error) {
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     // 'createdat' and 'updatedat' will use DEFAULT CURRENT_TIMESTAMP on insert.
     const sql = `
-      INSERT INTO PurchaseInvoices (id, invoiceNumber, invoiceDate, supplierName, totalAmount, paymentTerms, processed, payment_status, balance_due)
+      INSERT INTO purchase_invoices (id, invoiceNumber, invoiceDate, supplierName, totalAmount, paymentTerms, processed, payment_status, balance_due)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING * 
     `;

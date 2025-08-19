@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   // console.log("DEBUG: Checking for POSTGRES_URL in process.env. Is present: ", process.env.hasOwnProperty('POSTGRES_URL'));
   
   try {
-    const result = await query('SELECT COUNT(*) as totalProducts FROM Products');
+    const result = await query('SELECT COUNT(*) as totalProducts FROM products');
     const totalProducts = result.length > 0 ? parseInt(result[0].totalproducts, 10) : 0;
     return NextResponse.json({ totalProducts });
   } catch (error) {

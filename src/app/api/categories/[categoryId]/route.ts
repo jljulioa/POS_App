@@ -31,8 +31,8 @@ export async function GET(request: NextRequest, { params }: { params: { category
   const numericCategoryId = parseInt(rawCategoryId, 10);
 
   try {
-    // Use lowercase 'createdat' and 'updatedat' as per PostgreSQL default casing for unquoted identifiers
-    const dbCategories = await query('SELECT id, name, slug, description, createdat, updatedat FROM ProductCategories WHERE id = $1', [numericCategoryId]);
+    // Use lowercase 'created_at' and 'updated_at' as per PostgreSQL default casing for unquoted identifiers
+    const dbCategories = await query('SELECT id, name, slug, description, created_at, updated_at FROM product_categories WHERE id = $1', [numericCategoryId]);
     if (dbCategories.length === 0) {
       return NextResponse.json({ message: 'Category not found' }, { status: 404 });
     }
@@ -43,8 +43,8 @@ export async function GET(request: NextRequest, { params }: { params: { category
         name: dbCategory.name,
         slug: dbCategory.slug,
         description: dbCategory.description,
-        createdat: new Date(dbCategory.createdat).toISOString(), // Ensure lowercase access
-        updatedat: new Date(dbCategory.updatedat).toISOString(), // Ensure lowercase access
+        created_at: new Date(dbCategory.created_at).toISOString(), // Ensure lowercase access
+        updated_at: new Date(dbCategory.updated_at).toISOString(), // Ensure lowercase access
     };
     return NextResponse.json(category);
   } catch (error) {
@@ -73,9 +73,9 @@ export async function PUT(request: NextRequest, { params }: { params: { category
     const { name, description } = validation.data;
     const newSlug = generateSlug(name);
 
-    // Rely on database trigger for 'updatedat'
+    // Rely on database trigger for 'updated_at'
     const sql = `
-      UPDATE ProductCategories
+      UPDATE product_categories
       SET name = $1, slug = $2, description = $3
       WHERE id = $4
       RETURNING *
@@ -93,8 +93,8 @@ export async function PUT(request: NextRequest, { params }: { params: { category
         name: dbUpdatedCategory.name,
         slug: dbUpdatedCategory.slug,
         description: dbUpdatedCategory.description,
-        createdat: new Date(dbUpdatedCategory.createdat).toISOString(),
-        updatedat: new Date(dbUpdatedCategory.updatedat).toISOString(),
+        created_at: new Date(dbUpdatedCategory.created_at).toISOString(),
+        updated_at: new Date(dbUpdatedCategory.updated_at).toISOString(),
     };
 
     return NextResponse.json(updatedCategory, { status: 200 });
@@ -103,8 +103,8 @@ export async function PUT(request: NextRequest, { params }: { params: { category
     console.error(`Failed to update category ${numericCategoryId}:`, error);
     if (error instanceof Error && (error as any).code === '23505') { // Unique constraint violation
         let field = 'name or slug';
-        if ((error as Error).message.includes('productcategories_name_key')) field = 'name';
-        if ((error as Error).message.includes('productcategories_slug_key')) field = 'slug';
+        if ((error as Error).message.includes('product_categories_name_key')) field = 'name';
+        if ((error as Error).message.includes('product_categories_slug_key')) field = 'slug';
         return NextResponse.json({ message: `Failed to update category: The ${field} might already exist for another category.`, error: (error as Error).message }, { status: 409 });
     }
     return NextResponse.json({ message: 'Failed to update category', error: (error as Error).message }, { status: 500 });
@@ -121,7 +121,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { categ
   const numericCategoryId = parseInt(rawCategoryId, 10);
 
   try {
-    const result = await query('DELETE FROM ProductCategories WHERE id = $1 RETURNING id', [numericCategoryId]);
+    const result = await query('DELETE FROM product_categories WHERE id = $1 RETURNING id', [numericCategoryId]);
 
     if (result.length === 0) {
       return NextResponse.json({ message: 'Category not found or already deleted' }, { status: 404 });

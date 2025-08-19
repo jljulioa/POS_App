@@ -6,9 +6,9 @@ import { z } from 'zod';
 import type { Product } from '@/lib/mockData';
 
 const ReturnItemSchema = z.object({
-  productId: z.string(),
+  product_id: z.string(),
   quantity: z.number().int().min(1, "Return quantity must be at least 1."),
-  unitPrice: z.number().min(0), // Used for refund calculation on client, backend should use stored sale item price
+  unit_price: z.number().min(0), // Used for refund calculation on client, backend should use stored sale item price
 });
 
 const ProcessReturnSchema = z.object({
@@ -37,11 +37,11 @@ export async function POST(request: NextRequest) {
 
     for (const item of itemsToReturn) {
       // Fetch current product details for stock update and transaction log
-      const productResult = await client.query('SELECT stock, name FROM Products WHERE id = $1 FOR UPDATE', [item.productId]);
+      const productResult = await client.query('SELECT stock, name FROM products WHERE id = $1 FOR UPDATE', [item.product_id]);
       if (productResult.rowCount === 0) {
         await client.query('ROLLBACK');
         client.release();
-        return NextResponse.json({ message: `Product ID ${item.productId} not found.` }, { status: 404 });
+        return NextResponse.json({ message: `Product ID ${item.product_id} not found.` }, { status: 404 });
       }
       const currentProduct = productResult.rows[0];
       const stockBefore = currentProduct.stock;
@@ -49,17 +49,17 @@ export async function POST(request: NextRequest) {
 
       // Increment product stock
       await client.query(
-        'UPDATE Products SET stock = stock + $1 WHERE id = $2',
-        [item.quantity, item.productId]
+        'UPDATE products SET stock = stock + $1 WHERE id = $2',
+        [item.quantity, item.product_id]
       );
 
       // Log inventory transaction
       const transactionSql = `
-        INSERT INTO InventoryTransactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
+        INSERT INTO inventory_transactions (product_id, product_name, transaction_type, quantity_change, stock_before, stock_after, related_document_id, notes)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       `;
       await client.query(transactionSql, [
-        item.productId,
+        item.product_id,
         currentProduct.name, // Use product name from DB
         'Return',
         item.quantity, // Positive for return stock adjustment
@@ -69,16 +69,22 @@ export async function POST(request: NextRequest) {
         `Return of ${item.quantity} units from sale ${saleId}.`
       ]);
 
+      // Insert into sales_returns table
+      await client.query(
+        'INSERT INTO sales_returns (sale_id, product_id, quantity, reason) VALUES ($1, $2, $3, $4)',
+        [saleId, item.product_id, item.quantity, 'Customer return'] // Assuming a default reason for now
+      );
+
       // Fetch the original SaleItem to validate quantities and get original unit price
       const saleItemResult = await client.query(
-        'SELECT id, quantity, unitprice FROM SaleItems WHERE sale_id = $1 AND product_id = $2',
-        [saleId, item.productId]
+        'SELECT id, quantity, unit_price FROM sale_items WHERE sale_id = $1 AND product_id = $2',
+        [saleId, item.product_id]
       );
 
       if (saleItemResult.rowCount === 0) {
         await client.query('ROLLBACK');
         client.release();
-        return NextResponse.json({ message: `Item with Product ID ${item.productId} not found in original sale ${saleId}.` }, { status: 400 });
+        return NextResponse.json({ message: `Item with Product ID ${item.product_id} not found in original sale ${saleId}.` }, { status: 400 });
       }
       const originalSaleItem = saleItemResult.rows[0];
 
@@ -89,27 +95,27 @@ export async function POST(request: NextRequest) {
       }
 
       const newSaleItemQuantity = originalSaleItem.quantity - item.quantity;
-      const newSaleItemTotalPrice = newSaleItemQuantity * originalSaleItem.unitprice;
+      const newSaleItemTotalPrice = newSaleItemQuantity * originalSaleItem.unit_price;
 
       // Update the SaleItem quantity and total price
       await client.query(
-        'UPDATE SaleItems SET quantity = $1, totalprice = $2 WHERE id = $3',
+        'UPDATE sale_items SET quantity = $1, totalprice = $2 WHERE id = $3',
         [newSaleItemQuantity, newSaleItemTotalPrice, originalSaleItem.id]
       );
       
       // Accumulate refund amount based on the original sale item's unit price
-      totalRefundAmountCalculated += item.quantity * originalSaleItem.unitprice;
+      totalRefundAmountCalculated += item.quantity * originalSaleItem.unit_price;
     }
 
     // After all items are processed, update the parent Sale's totalAmount
     const updatedSaleTotalResult = await client.query(
-      'SELECT SUM(totalprice) as new_total_amount FROM SaleItems WHERE sale_id = $1',
+      'SELECT SUM(totalprice) as new_total_amount FROM sale_items WHERE sale_id = $1',
       [saleId]
     );
     const newSaleTotalAmount = updatedSaleTotalResult.rows[0]?.new_total_amount || 0;
 
     await client.query(
-      'UPDATE Sales SET totalAmount = $1 WHERE id = $2',
+      'UPDATE sales SET total_amount = $1 WHERE id = $2',
       [newSaleTotalAmount, saleId]
     );
 

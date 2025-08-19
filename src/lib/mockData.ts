@@ -7,25 +7,25 @@ export interface Product {
   barcode?: string | null;
   stock: number;
   category: string; // This is the category NAME, derived from category_id
-  categoryId?: number; // Foreign key to ProductCategories.id
+  category_id?: number; // Foreign key to ProductCategories.id
   brand: string;
-  minStock: number;
-  maxStock: number;
+  min_stock: number;
+  max_stock: number;
   cost: number;
   price: number;
-  imageUrl?: string | null;
-  dataAiHint?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
+  image_url?: string | null;
+  data_ai_hint?: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface SaleItem {
-  productId: string;
-  productName: string;
+  product_id: string;
+  product_name: string;
   quantity: number;
-  unitPrice: number;
-  costPrice: number; // Cost of the item at time of sale
-  totalPrice: number;
+  unit_price: number;
+  cost_price: number; // Cost of the item at time of sale
+  total_price: number;
   category?: string; // Product category name
 }
 
@@ -33,13 +33,13 @@ export interface Sale {
   id: string;
   date: string; // ISO string
   items: SaleItem[];
-  totalAmount: number; // Grand total
-  customerId?: string | null;
-  customerName?: string | null;
-  paymentMethod: 'Cash' | 'Card' | 'Transfer' | 'Combined';
-  cashierId: string;
-  createdAt?: string;
-  updatedAt?: string;
+  total_amount: number; // Grand total
+  customer_id?: string | null;
+  customer_name?: string | null;
+  payment_method: 'cash' | 'credit_card' | 'debit_card' | 'other' | 'transfer';
+  cashier_id: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Customer {
@@ -48,13 +48,13 @@ export interface Customer {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
-  identificationNumber?: string | null;
-  purchaseHistoryCount: number;
-  totalSpent: number;
-  creditLimit?: number | null;
-  outstandingBalance?: number | null;
-  createdAt?: string;
-  updatedAt?: string;
+  identification_number?: string | null;
+  purchase_history_count: number;
+  total_spent: number;
+  credit_limit?: number | null;
+  outstanding_balance?: number | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface PurchaseInvoicePayment {
@@ -82,15 +82,15 @@ export interface PurchaseInvoice {
   invoiceNumber: string;
   invoiceDate: string; // YYYY-MM-DD
   supplierName: string;
-  totalAmount: number;
+  total_amount: number;
   paymentTerms: 'Credit' | 'Cash';
   paymentStatus: 'Unpaid' | 'Partially Paid' | 'Paid';
   balanceDue: number;
   processed: boolean;
   items?: PurchaseInvoiceItem[];
   payments?: PurchaseInvoicePayment[];
-  createdAt?: string;
-  updatedAt?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type ExpenseCategoryEnum =
@@ -122,8 +122,8 @@ export interface DailyExpense {
   category: ExpenseCategoryEnum;
   amount: number;
   notes?: string | null;
-  createdAt: string; // ISO string
-  updatedAt: string; // ISO string
+  created_at: string; // ISO string
+  updated_at: string; // ISO string
 }
 
 export type UserRole = 'admin' | 'cashier';
@@ -145,6 +145,6 @@ export interface InvoiceSettings {
   nit: string; // Tax ID or similar identifier
   address: string;
   footerMessage: string;
-  updatedAt?: string;
+  updated_at?: string;
 }
 // TaxSetting interface removed

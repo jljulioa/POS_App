@@ -288,7 +288,7 @@ export default function CategoriesPage() {
                           <TableCell className="font-medium">{category.name}</TableCell>
                           <TableCell>{category.slug}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{category.description || 'N/A'}</TableCell>
-                          <TableCell className="text-sm whitespace-nowrap">{format(new Date(category.createdat), 'MMM d, yyyy')}</TableCell>
+                          <TableCell className="text-sm whitespace-nowrap">{format(new Date(category.created_at), 'MMM d, yyyy')}</TableCell>
                           <TableCell className="text-center">
                             <Button variant="ghost" size="icon" className="hover:text-accent" onClick={() => handleEditClick(category)} disabled={deleteMutation.isPending && deleteMutation.variables === category.id}>
                               <Edit3 className="h-4 w-4" />

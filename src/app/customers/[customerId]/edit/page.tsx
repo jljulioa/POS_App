@@ -23,11 +23,11 @@ const CustomerFormSchema = z.object({
   email: z.string().email({ message: "Dirección de correo electrónico no válida." }).optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   address: z.string().optional().or(z.literal('')),
-  identificationNumber: z.string().optional().or(z.literal('')), // Added new field
-  purchaseHistoryCount: z.coerce.number().int().min(0).optional(),
-  totalSpent: z.coerce.number().min(0).optional(),
-  creditLimit: z.coerce.number().min(0, "El límite de crédito debe ser no negativo.").optional(),
-  outstandingBalance: z.coerce.number().optional(),
+  identification_number: z.string().optional().or(z.literal('')), // Added new field
+  purchase_history_count: z.coerce.number().int().min(0).optional(),
+  total_spent: z.coerce.number().min(0).optional(),
+  credit_limit: z.coerce.number().min(0, "El límite de crédito debe ser no negativo.").optional(),
+  outstanding_balance: z.coerce.number().optional(),
 });
 
 type CustomerFormValues = z.infer<typeof CustomerFormSchema>;
@@ -78,26 +78,25 @@ export default function EditCustomerPage() {
       email: '',
       phone: '',
       address: '',
-      identificationNumber: '', // Added default
-      purchaseHistoryCount: 0,
-      totalSpent: 0,
-      creditLimit: undefined,
-      outstandingBalance: undefined,
+      identification_number: '', // Added default
+      purchase_history_count: 0,
+      total_spent: 0,
+      credit_limit: undefined,
+      outstanding_balance: undefined,
     },
   });
-
-  useEffect(() => {
+  });
     if (customer) {
       form.reset({
         name: customer.name,
         email: customer.email || '',
         phone: customer.phone || '',
         address: customer.address || '',
-        identificationNumber: customer.identificationNumber || '', // Added value
-        purchaseHistoryCount: customer.purchaseHistoryCount || 0,
-        totalSpent: customer.totalSpent || 0,
-        creditLimit: customer.creditLimit ?? undefined,
-        outstandingBalance: customer.outstandingBalance ?? undefined,
+        identification_number: customer.identification_number || '', // Added value
+        purchase_history_count: customer.purchase_history_count || 0,
+        total_spent: customer.total_spent || 0,
+        credit_limit: customer.credit_limit ?? undefined,
+        outstanding_balance: customer.outstanding_balance ?? undefined,
       });
     }
   }, [customer, form]);
@@ -199,7 +198,7 @@ export default function EditCustomerPage() {
               />
                <FormField
                 control={form.control}
-                name="identificationNumber"
+                name="identification_number"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Número de Identificación</FormLabel>
@@ -251,7 +250,7 @@ export default function EditCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="purchaseHistoryCount"
+                name="purchase_history_count"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Historial de Compras</FormLabel>
@@ -264,7 +263,7 @@ export default function EditCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="totalSpent"
+                name="total_spent"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Total Gastado ($)</FormLabel>
@@ -277,7 +276,7 @@ export default function EditCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="creditLimit"
+                name="credit_limit"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Límite de Crédito ($)</FormLabel>
@@ -290,7 +289,7 @@ export default function EditCustomerPage() {
               />
               <FormField
                 control={form.control}
-                name="outstandingBalance"
+                name="outstanding_balance"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Saldo Pendiente ($)</FormLabel>

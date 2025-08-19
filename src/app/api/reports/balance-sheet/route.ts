@@ -28,13 +28,13 @@ export async function GET(request: NextRequest) {
     const inventory = parseFloat(inventoryResult[0]?.total_inventory_value || '0');
 
     const accountsReceivableResult = await query(
-        `SELECT SUM(outstandingbalance) as total_receivable FROM customers WHERE outstandingbalance > 0`
+        `SELECT SUM(outstanding_balance) as total_receivable FROM customers WHERE outstanding_balance > 0`
     );
     const accountsReceivable = parseFloat(accountsReceivableResult[0]?.total_receivable || '0');
 
     // === LIABILITIES (Current Value) ===
     const accountsPayableResult = await query(
-      `SELECT SUM(balance_due) as total_payable FROM purchaseinvoices WHERE payment_status != 'Paid'`
+      `SELECT SUM(balance_due) as total_payable FROM purchase_invoices WHERE payment_status != 'Paid'`
     );
     const accountsPayable = parseFloat(accountsPayableResult[0]?.total_payable || '0');
 

@@ -159,7 +159,7 @@ const generateSalesReportPdf = async (sales: Sale[], reportData: any, invoiceSet
       doc.setFontSize(10);
       doc.setFont(undefined, 'normal');
       doc.text(
-        `Date: ${format(new Date(sale.date), 'Pp')} | Customer: ${sale.customerName || 'N/A'} | Cashier: ${sale.cashierId} | Payment: ${sale.paymentMethod}`,
+        `Date: ${format(new Date(sale.date), 'Pp')} | Customer: ${sale.customer_name || 'N/A'} | Cashier: ${sale.cashier_id} | Payment: ${sale.payment_method}`,
         margin, yPos, { maxWidth: pageWidth - (margin * 2) }
       );
       yPos += smallLineSpacing;
@@ -312,13 +312,13 @@ function SalesSummaryReportContent() {
     const revenueByCategory: { [key: string]: number } = {};
 
     sales.forEach(sale => {
-      totalRevenue += sale.totalAmount;
+      totalRevenue += sale.total_amount;
       sale.items.forEach(item => {
-        totalCogs += (item.costPrice || 0) * item.quantity;
+        totalCogs += (item.cost_price || 0) * item.quantity;
         if (item.category) {
-          revenueByCategory[item.category] = (revenueByCategory[item.category] || 0) + item.totalPrice;
+          revenueByCategory[item.category] = (revenueByCategory[item.category] || 0) + item.total_price;
         } else {
-          revenueByCategory['Uncategorized'] = (revenueByCategory['Uncategorized'] || 0) + item.totalPrice;
+          revenueByCategory['Uncategorized'] = (revenueByCategory['Uncategorized'] || 0) + item.total_price;
         }
       });
     });
@@ -440,14 +440,14 @@ function SalesSummaryReportContent() {
                     Sale ID: {sale.id}
                   </CardTitle>
                   <CardDescription>
-                    Date: {format(new Date(sale.date), 'Pp')} | Customer: {sale.customerName || 'N/A'} | Cashier: {sale.cashierId}
+                    Date: {format(new Date(sale.date), 'Pp')} | Customer: {sale.customer_name || 'N/A'} | Cashier: {sale.cashier_id}
                   </CardDescription>
                 </div>
                 <div className="mt-2 sm:mt-0 flex flex-col items-start sm:items-end">
-                   <Badge variant={sale.paymentMethod === 'Card' ? 'default' : sale.paymentMethod === 'Cash' ? 'secondary' : 'outline'} className="text-sm mb-1">
-                      {sale.paymentMethod}
+                   <Badge variant={sale.payment_method === 'Card' ? 'default' : sale.payment_method === 'Cash' ? 'secondary' : 'outline'} className="text-sm mb-1">
+                      {sale.payment_method}
                     </Badge>
-                  <p className="text-2xl font-bold text-primary">{formatCurrency(sale.totalAmount)}</p>
+                  <p className="text-2xl font-bold text-primary">{formatCurrency(sale.total_amount)}</p>
                 </div>
               </div>
             </CardHeader>
@@ -459,13 +459,13 @@ function SalesSummaryReportContent() {
                     <TableHeader><TableRow><TableHead>Product Name</TableHead><TableHead>Category</TableHead><TableHead className="text-center">Qty</TableHead><TableHead className="text-right">Unit Price</TableHead><TableHead className="text-right">Item COGS</TableHead><TableHead className="text-right">Line Total</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {sale.items.map((item: SaleItem, index: number) => (
-                        <TableRow key={item.productId + index}>
-                          <TableCell>{item.productName}</TableCell>
+                        <TableRow key={item.product_id + index}>
+                          <TableCell>{item.product_name}</TableCell>
                           <TableCell>{item.category || 'N/A'}</TableCell>
                           <TableCell className="text-center">{item.quantity}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
-                          <TableCell className="text-right text-muted-foreground">{formatCurrency(item.costPrice || 0)}</TableCell>
-                          <TableCell className="text-right font-medium">{formatCurrency(item.totalPrice)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">{formatCurrency(item.cost_price || 0)}</TableCell>
+                          <TableCell className="text-right font-medium">{formatCurrency(item.total_price)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

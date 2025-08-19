@@ -34,7 +34,7 @@ export async function GET(request: NextRequest, { params }: { params: { email: s
   try {
     // Select all fields EXCEPT password_hash for security
     const result = await query(
-      'SELECT id, username, email, role, full_name, is_active, created_at, updated_at, supabase_user_id FROM Users WHERE email = $1 AND is_active = TRUE',
+      'SELECT id, username, email, role, full_name, is_active, created_at, updated_at, supabase_user_id FROM users WHERE email = $1 AND is_active = TRUE',
       [decodeURIComponent(email)]
     );
 

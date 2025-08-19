@@ -7,11 +7,11 @@ import { format } from 'date-fns';
 export async function GET(request: NextRequest) {
   try {
     const today = format(new Date(), 'yyyy-MM-dd');
-    // Query to sum totalAmount and count sales for today
+    // Query to sum total_amount and count sales for today
     // Note: In PostgreSQL, DATE(date) extracts the date part from a timestamp
     // For date comparison, ensure the 'date' column in Sales is a TIMESTAMP or DATE type
     const result = await query(
-      "SELECT SUM(totalAmount) as totalSalesAmount, COUNT(*) as totalSalesCount FROM Sales WHERE DATE(date) = $1",
+      "SELECT SUM(total_amount) as totalSalesAmount, COUNT(*) as totalSalesCount FROM sales WHERE DATE(date) = $1",
       [today]
     );
 

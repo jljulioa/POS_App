@@ -71,7 +71,7 @@ export default function CustomersPage() {
   const filteredCustomers = useMemo(() => {
     return (customers ?? []).filter((customer: Customer) =>
       customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (customer.identificationNumber && customer.identificationNumber.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (customer.identification_number && customer.identification_number.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (customer.email && customer.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (customer.phone && customer.phone.includes(searchTerm))
     );
@@ -190,10 +190,10 @@ export default function CustomersPage() {
                   </Avatar>
                 </TableCell>
                 <TableCell className="font-medium">{customer.name}</TableCell>
-                <TableCell>{customer.identificationNumber || 'N/A'}</TableCell>
+                <TableCell>{customer.identification_number || 'N/A'}</TableCell>
                 <TableCell>{customer.email || 'N/A'}</TableCell>
                 <TableCell>{customer.phone || 'N/A'}</TableCell>
-                <TableCell className="text-right">${Number(customer.totalSpent).toFixed(2)}</TableCell>
+                <TableCell className="text-right">${Number(customer.total_spent).toFixed(2)}</TableCell>
                 <TableCell className="text-center">
                   <Button variant="ghost" size="icon" className="hover:text-primary" asChild>
                      {/* Placeholder for view, can link to edit or a dedicated view page */}

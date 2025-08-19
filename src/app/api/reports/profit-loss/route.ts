@@ -37,16 +37,16 @@ export async function GET(request: NextRequest) {
   try {
     // 1. Calculate Total Revenue from Sales
     const revenueResult = await query(
-      `SELECT SUM(totalAmount) as total_revenue FROM Sales WHERE date >= $1 AND date <= $2`,
+      `SELECT SUM(total_amount) as total_revenue FROM sales WHERE date >= $1 AND date <= $2`,
       [isoStartDate, isoEndDate]
     );
     const totalRevenue = parseFloat(revenueResult[0]?.total_revenue || '0');
 
     // 2. Calculate Total Cost of Goods Sold (COGS) from SaleItems
     const cogsResult = await query(
-      `SELECT SUM(si.quantity * si.costprice) as total_cogs
-       FROM SaleItems si
-       JOIN Sales s ON si.sale_id = s.id
+      `SELECT SUM(si.quantity * si.cost_price) as total_cogs
+       FROM sale_items si
+       JOIN sales s ON si.sale_id = s.id
        WHERE s.date >= $1 AND s.date <= $2`,
       [isoStartDate, isoEndDate]
     );
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
 
     // 3. Calculate Total Purchases from PurchaseInvoices
     const purchasesResult = await query(
-        `SELECT SUM(totalAmount) as total_purchases FROM PurchaseInvoices WHERE invoiceDate >= $1 AND invoiceDate <= $2`,
+        `SELECT SUM(total_amount) as total_purchases FROM purchase_invoices WHERE invoice_date >= $1 AND invoice_date <= $2`,
         [format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')]
     );
     const totalPurchases = parseFloat(purchasesResult[0]?.total_purchases || '0');
@@ -65,8 +65,8 @@ export async function GET(request: NextRequest) {
     // 5. Fetch and aggregate expenses by category
     const expensesResult = await query(
       `SELECT category, SUM(amount) as total
-       FROM DailyExpenses
-       WHERE expenseDate >= $1 AND expenseDate <= $2
+       FROM daily_expenses
+       WHERE expense_date >= $1 AND expense_date <= $2
        GROUP BY category
        ORDER BY total DESC`,
       [format(startDate, 'yyyy-MM-dd'), format(endDate, 'yyyy-MM-dd')]
